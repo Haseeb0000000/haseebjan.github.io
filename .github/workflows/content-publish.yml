@@ -10,8 +10,8 @@ on:
       - 'scripts/**'
       - 'data/**'
       - 'package*.json'
-      - 'assets/site.css'
-      - 'assets/site.js'
+      - 'assets/*.css'
+      - 'assets/*.js'
       - '.github/workflows/content-publish.yml'
   workflow_dispatch:
     inputs:
