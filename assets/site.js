@@ -53,6 +53,13 @@ addEventListener('scroll',syncHeader,{passive:true});syncHeader();
 const parameters=new URLSearchParams(location.search);
 const today=new Date();
 const minDate=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+const businessToday=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(today);
+document.querySelectorAll('[data-suggested-date]').forEach(node=>{
+ const date=node.dataset.suggestedDate;if(!date||date>=businessToday)return;
+ if(node.classList.contains('departure-date')){node.textContent='Dates on request';return;}
+ const parent=node.parentElement;node.remove();
+ if(!parent.querySelector('[data-suggested-date]')){const note=document.createElement('p');note.className='small muted';note.textContent='Choose your preferred date when you enquire.';parent.append(note);}
+});
 document.querySelectorAll('input[type="date"]').forEach(input=>input.min=minDate);
 const filterForm=document.querySelector('#trip-filters');
 if(filterForm){
@@ -156,7 +163,7 @@ document.querySelectorAll('[data-enquiry]').forEach(form=>{
     }finally{clearTimeout(timeout);sending=false;form.removeAttribute('aria-busy');result.hidden=false;result.focus();}
   });
   result.querySelector('.copy-enquiry').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(summary);result.querySelector('.copy-status').textContent='Trip details copied.';}catch{result.querySelector('.copy-status').textContent='Please select the trip details to copy them.';}});
-  result.querySelector('.edit-enquiry').addEventListener('click',()=>{result.hidden=true;field('name').focus();});
+  result.querySelector('.edit-enquiry').addEventListener('click',()=>{hideResult();field('name').focus();});
 });
 const preferredDate=document.querySelector('[data-preferred-date]');
 document.querySelector('.request-date')?.addEventListener('click',event=>{if(preferredDate.value&&!preferredDate.reportValidity()){event.preventDefault();return;}const form=document.querySelector('[data-enquiry]');if(preferredDate.value&&form){form.elements.date.value=preferredDate.value;document.dispatchEvent(new Event('holiday:dates-updated'));form.querySelector('.enquiry-result').hidden=true;}});
