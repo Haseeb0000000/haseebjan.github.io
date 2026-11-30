@@ -1,7 +1,7 @@
 {
   "title": "Privacy notice",
   "intro": "What happens to the information you share when planning a trip.",
-  "notice": "The enquiry form prepares a message on your device. Your enquiry reaches us only when you send it through WhatsApp or email.",
+  "notice": "When you submit an enquiry, we receive your trip details through Formspree so our team can respond. You can also contact us directly by WhatsApp or email.",
   "sections": [
     {
       "title": "Information you provide",
@@ -9,7 +9,7 @@
     },
     {
       "title": "How the website form works",
-      "text": "Your entries are used in your browser to prepare a reviewable message. The form does not submit to a website database or save entries in browser storage. You choose whether to send the message through WhatsApp or email."
+      "text": "Submitting the form sends your name, contact information and trip preferences to Formspree, our form-delivery provider. Formspree processes the submission, stores a copy in our dashboard and sends an email notification to our team. The website shows a confirmation when Formspree accepts your enquiry. If delivery cannot be confirmed, your entries remain on the page and you can choose WhatsApp or email instead. Entries are not saved in browser storage."
     },
     {
       "title": "After you send a message",
@@ -17,11 +17,11 @@
     },
     {
       "title": "Website and messaging providers",
-      "text": "GitHub Pages hosts this website and Google Fonts supplies its web fonts. WhatsApp and your chosen email provider handle messages under their own privacy terms. This website currently has no advertising or analytics scripts. External websites have their own policies."
+      "text": "GitHub Pages hosts this website; its fonts are self-hosted. Formspree handles website enquiries under its privacy policy (https://formspree.io/legal/privacy-policy/). WhatsApp and email providers handle messages under their own terms. This website currently has no advertising or analytics scripts. External websites have their own policies."
     },
     {
       "title": "Records and privacy requests",
-      "text": "The website has no customer account or stored enquiry database. Messages sent to the business are held in the relevant communication services. Contact us to ask about records relating to you, request a correction or deletion, or raise a privacy concern. Booking and legal record requirements may affect what can be deleted."
+      "text": "Enquiries may be stored in Formspree and our business email or messaging accounts. Formspree’s free plan provides 30 days of dashboard access; this is not a promise that records are deleted after 30 days. Contact us to request access, correction or deletion of information relating to you. Booking and legal record requirements may affect what can be deleted."
     },
     {
       "title": "Photos and reviews",
