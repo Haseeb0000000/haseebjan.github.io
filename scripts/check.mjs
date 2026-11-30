@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {trips,regions} from '../data/trips.mjs';
 const root=process.cwd();
-const pages=fs.readdirSync(root).filter(f=>f.endsWith('.html'));
+const htmlFiles=fs.readdirSync(root).filter(f=>f.endsWith('.html'));
+const verificationFiles=htmlFiles.filter(f=>/^google[a-f0-9]+\.html$/.test(f));
+for(const file of verificationFiles)assert.equal(fs.readFileSync(file,'utf8').trim(),`google-site-verification: ${file}`,'Google ownership verification must remain intact');
+const pages=htmlFiles.filter(f=>!verificationFiles.includes(f));
 let links=0,images=0;
 const titles=new Set();
 for(const file of pages){
