@@ -4,3 +4,7 @@ qa-artifacts/
 dist/
 .wrangler/
 .dev.vars
+.cloudflare/
+.env
+.env.local
+.env.*.local
