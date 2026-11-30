@@ -124,16 +124,36 @@ document.querySelectorAll('[data-enquiry]').forEach(form=>{
     const trip=parameters.get('trip');if([...field('trip').options].some(o=>o.value===trip)){field('trip').value=trip;catalogue().then(items=>{const selected=items.find(t=>t.slug===trip);if(selected)field('destination').value=selected.region.includes('&')?'Combined journey':selected.region;document.dispatchEvent(new Event('holiday:controls-updated'));}).catch(()=>{});}
   }
   field('trip').addEventListener('change',async()=>{try{const selected=(await catalogue()).find(t=>t.slug===field('trip').value);if(selected)field('destination').value=selected.region.includes('&')?'Combined journey':selected.region;document.dispatchEvent(new Event('holiday:controls-updated'));}catch{ /* Keep manual destination selection usable if catalogue cannot load. */ }});
-  const hideResult=()=>result.hidden=true;
+  const submitButton=form.querySelector('button[type="submit"]');
+  const deliveryStatus=document.createElement('p');deliveryStatus.className='small muted';deliveryStatus.setAttribute('role','status');deliveryStatus.setAttribute('aria-live','polite');submitButton.before(deliveryStatus);
+  let sending=false;
+  const hideResult=()=>{if(sending)return;result.hidden=true;deliveryStatus.textContent='';submitButton.disabled=false;submitButton.textContent='Send trip enquiry →';};
   form.addEventListener('input',hideResult);form.addEventListener('change',hideResult);
-  form.addEventListener('submit',event=>{
+  form.addEventListener('submit',async event=>{
     event.preventDefault();for(const name of ['name','phone','email'])field(name).value=field(name).value.trim();
-    if(!form.reportValidity())return;
+    if(sending||submitButton.disabled||!form.reportValidity())return;
     summary=`Hello The Holiday Host,\n\nI would like to discuss a trip.\n\nName: ${field('name').value}\nPhone: ${field('phone').value}\nEmail: ${field('email').value}\nDestination: ${field('destination').value}\nJourney: ${field('trip').selectedOptions[0].textContent}\nTravellers: ${field('travellers').value}\nPreferred start date: ${field('date').value||'Flexible'}\nLand budget / person: ${field('budget')?.value||'To discuss'}\nStay preference: ${field('comfort')?.value||'To discuss'}\nTravel pace: ${field('pace')?.value||'To discuss'}\n\nPreferences:\n${field('notes').value.trim()||'To be discussed'}\n\nPlease share a suggested itinerary and a quote for my trip.`;
     result.querySelector('.enquiry-summary').textContent=summary;
     result.querySelector('.send-whatsapp').href=`https://wa.me/${config.whatsapp}?text=${encodeURIComponent(summary)}`;
     result.querySelector('.send-email').href=`mailto:${config.email}?subject=${encodeURIComponent('Trip enquiry — '+field('destination').value)}&body=${encodeURIComponent(summary)}`;
-    result.querySelector('.copy-status').textContent='';result.hidden=false;result.focus();
+    result.querySelector('.copy-status').textContent='';
+    sending=true;submitButton.disabled=true;submitButton.textContent='Sending…';deliveryStatus.textContent='Sending your trip enquiry…';form.setAttribute('aria-busy','true');
+    const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);
+    try{
+      if(!/^https:\/\/formspree\.io\/f\/[a-zA-Z0-9]+$/.test(config.formEndpoint||''))throw Error('Delivery unavailable');
+      const payload=new FormData(form);payload.set('journey',field('trip').selectedOptions[0].textContent);payload.set('message',summary);payload.set('_subject','Trip enquiry — '+field('destination').value);payload.set('page',location.origin+location.pathname);
+      const response=await fetch(config.formEndpoint,{method:'POST',body:payload,headers:{Accept:'application/json'},signal:controller.signal});
+      const data=await response.json().catch(()=>null);if(!response.ok||!data?.ok)throw Error('Delivery failed');
+      deliveryStatus.textContent='Thank you — your enquiry has been sent. Our team will contact you to discuss your trip.';
+      result.querySelector('h3').textContent='Your next journey starts here.';
+      result.querySelector('h3 + p').textContent='Your enquiry is with our team. You can also chat with us on WhatsApp.';
+      submitButton.textContent='Enquiry sent ✓';
+    }catch{
+      deliveryStatus.textContent='We could not confirm your enquiry was sent. Your details are still here. Please send them by WhatsApp or email below, or try again.';
+      result.querySelector('h3').textContent='Contact our team directly.';
+      result.querySelector('h3 + p').textContent='Choose WhatsApp or email to send your prepared enquiry.';
+      submitButton.disabled=false;submitButton.textContent='Try sending again →';
+    }finally{clearTimeout(timeout);sending=false;form.removeAttribute('aria-busy');result.hidden=false;result.focus();}
   });
   result.querySelector('.copy-enquiry').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(summary);result.querySelector('.copy-status').textContent='Trip details copied.';}catch{result.querySelector('.copy-status').textContent='Please select the trip details to copy them.';}});
   result.querySelector('.edit-enquiry').addEventListener('click',()=>{result.hidden=true;field('name').focus();});
