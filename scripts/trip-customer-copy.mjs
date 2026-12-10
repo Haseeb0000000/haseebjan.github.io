@@ -1,3 +1,4 @@
+import {winterQuestions} from './winter-focus.mjs';
 // Presentation edits keep supplier costing/provenance in CMS data, not in sales copy.
 // Optional services, access conditions and estimated pricing remain explicit.
 export function customerTrip(t){
@@ -31,6 +32,7 @@ export function customerTrip(t){
 export function tripQuestions(t){
  const audience=t.type==='Women-only'?'Women travelling solo, with a friend or as a small group.':t.trek?'Travellers who enjoy walking and want a mountain-focused journey.':t.riding?'Experienced, licensed riders looking for a journey through the mountains.':t.type==='Pilgrimage'?'Travellers combining time at sacred places with a thoughtfully paced journey.':'Couples, friends, families and solo travellers who enjoy exploring at a comfortable pace.';
  return [
+ ...winterQuestions(t),
  ['Who is this trip for?',audience+' Tell us who is travelling and we’ll help you choose the right format.'],
  ['Where does the trip begin?',`The journey starts in ${t.start}. Share your arrival plans so pickup and the first day can fit around your travel.`],
  ['Can I personalise the itinerary?','Yes—tell us which places matter most, your preferred pace and the kind of stay you enjoy. Ask about extra nights, a private trip or a different starting date.'],
