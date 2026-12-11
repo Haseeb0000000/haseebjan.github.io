@@ -1786,6 +1786,87 @@
           ]
         }
       ]
+    },
+    {
+      "name": "winter-planning",
+      "label": "Winter holidays — couples, families & comfort",
+      "type": "file",
+      "path": "content/winter-planning.json",
+      "format": "json",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Comfort section headline",
+          "type": "string"
+        },
+        {
+          "name": "offers",
+          "label": "Couple and family choices",
+          "type": "object",
+          "list": true,
+          "fields": [
+            {
+              "name": "title",
+              "label": "Title",
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "label": "Introduction",
+              "type": "text"
+            },
+            {
+              "name": "points",
+              "label": "Highlights",
+              "type": "string",
+              "list": true
+            },
+            {
+              "name": "interest",
+              "label": "Enquiry message",
+              "type": "string"
+            },
+            {
+              "name": "trip",
+              "label": "Trip ID — leave blank for a custom holiday",
+              "type": "string"
+            },
+            {
+              "name": "action",
+              "label": "Button text",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "details",
+          "label": "Comfort and quote details",
+          "type": "object",
+          "list": true,
+          "fields": [
+            {
+              "name": "title",
+              "label": "Title",
+              "type": "string"
+            },
+            {
+              "name": "text",
+              "label": "Description",
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "name": "heritageTitle",
+          "label": "Heritage option heading",
+          "type": "string"
+        },
+        {
+          "name": "heritageText",
+          "label": "Heritage option description",
+          "type": "text"
+        }
+      ]
     }
   ],
   "actions": [
