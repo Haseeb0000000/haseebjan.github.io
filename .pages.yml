@@ -1976,6 +1976,39 @@
               "type": "string"
             },
             {
+              "name": "photo",
+              "label": "Upload hotel photo",
+              "type": "image",
+              "options": {
+                "media": "uploads"
+              }
+            },
+            {
+              "name": "photoAlt",
+              "label": "Describe the hotel photo",
+              "type": "string"
+            },
+            {
+              "name": "photoCaption",
+              "label": "Photo caption",
+              "type": "string"
+            },
+            {
+              "name": "photoSource",
+              "label": "Photo credit URL",
+              "type": "string"
+            },
+            {
+              "name": "photoLicense",
+              "label": "Photo reuse permission / licence",
+              "type": "string"
+            },
+            {
+              "name": "photoPage",
+              "label": "Hotel’s own room photos URL",
+              "type": "string"
+            },
+            {
               "name": "validity",
               "label": "Published rate validity",
               "type": "string"
