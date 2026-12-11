@@ -10,15 +10,21 @@
       "name": "Hotel City Grace",
       "location": "Khaniyar, Srinagar",
       "room": "Honeymoon Suite",
-      "occupancy": "Couple room option; occupancy to confirm",
+      "occupancy": "Hotel lists up to 2 adults",
       "price": 3600,
       "mealPlan": "Room with breakfast (CP)",
-      "taxes": "Tax treatment not stated on the tariff page",
-      "heating": "The hotel advertises central heating; confirm timings and any supplement.",
+      "taxes": "The hotel’s room page states taxes are extra",
+      "heating": "Published room terms mention heating blankets November–February; confirm any additional room heating and charges.",
       "why": "An old-city base to discuss for a couple who would like to add heritage and market time.",
       "url": "https://hotelcitygracesrinagar.com/tariff",
       "validity": "Undated published tariff; no date-specific winter quote",
-      "upgrade": false
+      "upgrade": false,
+      "photo": "",
+      "photoAlt": "",
+      "photoCaption": "",
+      "photoSource": "",
+      "photoLicense": "",
+      "photoPage": "https://hotelcitygracesrinagar.com/"
     },
     {
       "id": "indus-valley-couple",
@@ -34,7 +40,13 @@
       "why": "A balcony room option for a slower Pahalgam stay, with time around the valley rather than another hotel move.",
       "url": "https://hotelindusvalley.com/rooms",
       "validity": "Published seasonal tariff without a stated winter validity period",
-      "upgrade": false
+      "upgrade": false,
+      "photo": "",
+      "photoAlt": "",
+      "photoCaption": "",
+      "photoSource": "",
+      "photoLicense": "",
+      "photoPage": "https://hotelindusvalley.com/rooms"
     },
     {
       "id": "hilltop-couple",
@@ -50,7 +62,13 @@
       "why": "A higher-cost Gulmarg stay option for couples who prefer to spend more of their holiday in the mountains.",
       "url": "https://hilltophotels.in/rooms-suites-in-gulmarg/",
       "validity": "Undated displayed room price; no date-specific winter quote",
-      "upgrade": true
+      "upgrade": true,
+      "photo": "assets/hotel-samples/hilltop-winter-900.webp",
+      "photoAlt": "Hotel Hilltop in Gulmarg beneath snow-covered pine trees",
+      "photoCaption": "Hotel Hilltop, Gulmarg · exterior in winter",
+      "photoSource": "https://www.hippopx.com/en/free-photo-tzuou",
+      "photoLicense": "Listed by Hippopx as public domain and free for commercial use",
+      "photoPage": "https://hilltophotels.in/gallery/"
     },
     {
       "id": "city-grace-family",
@@ -58,15 +76,21 @@
       "name": "Hotel City Grace",
       "location": "Khaniyar, Srinagar",
       "room": "Family Room — 4 Bedded",
-      "occupancy": "Four-bedded layout; guest mix and meal allowances to confirm",
+      "occupancy": "Hotel lists up to 4 adults; confirm children’s meal and bedding arrangements",
       "price": 3400,
       "mealPlan": "Room with breakfast (CP)",
-      "taxes": "Tax treatment not stated on the tariff page",
-      "heating": "The hotel advertises central heating; confirm timings and any supplement.",
+      "taxes": "The hotel’s room page states taxes are extra",
+      "heating": "Published room terms mention heating blankets November–February; confirm any additional room heating and charges.",
       "why": "A shared family-room layout to compare with the cost of booking two separate rooms in Srinagar.",
       "url": "https://hotelcitygracesrinagar.com/tariff",
       "validity": "Undated published tariff; no date-specific winter quote",
-      "upgrade": false
+      "upgrade": false,
+      "photo": "",
+      "photoAlt": "",
+      "photoCaption": "",
+      "photoSource": "",
+      "photoLicense": "",
+      "photoPage": "https://hotelcitygracesrinagar.com/"
     },
     {
       "id": "indus-valley-family",
@@ -82,7 +106,13 @@
       "why": "A larger room option for families who prefer a Pahalgam base with space to unwind between outings.",
       "url": "https://hotelindusvalley.com/rooms",
       "validity": "Published seasonal tariff without a stated winter validity period",
-      "upgrade": false
+      "upgrade": false,
+      "photo": "",
+      "photoAlt": "",
+      "photoCaption": "",
+      "photoSource": "",
+      "photoLicense": "",
+      "photoPage": "https://hotelindusvalley.com/rooms"
     }
   ]
 }
