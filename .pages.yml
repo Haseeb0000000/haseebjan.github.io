@@ -1867,6 +1867,127 @@
           "type": "text"
         }
       ]
+    },
+    {
+      "name": "winter-hotels",
+      "label": "Sample winter hotels & published room rates",
+      "type": "file",
+      "path": "content/winter-hotels.json",
+      "format": "json",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Section headline",
+          "type": "string"
+        },
+        {
+          "name": "intro",
+          "label": "Introduction",
+          "type": "text"
+        },
+        {
+          "name": "checked",
+          "label": "Source check date — YYYY-MM-DD",
+          "type": "string"
+        },
+        {
+          "name": "rateNote",
+          "label": "Price basis and confirmation note",
+          "type": "text"
+        },
+        {
+          "name": "hotels",
+          "label": "Hotel room examples",
+          "type": "object",
+          "list": {
+            "collapsible": {
+              "collapsed": true,
+              "summary": "{name} — {room}"
+            }
+          },
+          "fields": [
+            {
+              "name": "id",
+              "label": "Unique sample ID",
+              "type": "string"
+            },
+            {
+              "name": "audience",
+              "label": "Who it suits",
+              "type": "select",
+              "options": {
+                "values": [
+                  "couples",
+                  "families"
+                ]
+              }
+            },
+            {
+              "name": "name",
+              "label": "Hotel name",
+              "type": "string"
+            },
+            {
+              "name": "location",
+              "label": "Location",
+              "type": "string"
+            },
+            {
+              "name": "room",
+              "label": "Room category",
+              "type": "string"
+            },
+            {
+              "name": "occupancy",
+              "label": "Room occupancy",
+              "type": "string"
+            },
+            {
+              "name": "price",
+              "label": "Published room reference — INR per night",
+              "type": "number",
+              "options": {
+                "min": 1
+              }
+            },
+            {
+              "name": "mealPlan",
+              "label": "Included meal plan",
+              "type": "string"
+            },
+            {
+              "name": "taxes",
+              "label": "Tax basis",
+              "type": "string"
+            },
+            {
+              "name": "heating",
+              "label": "Winter heating details",
+              "type": "text"
+            },
+            {
+              "name": "why",
+              "label": "Why consider this stay",
+              "type": "text"
+            },
+            {
+              "name": "url",
+              "label": "Hotel tariff source URL",
+              "type": "string"
+            },
+            {
+              "name": "validity",
+              "label": "Published rate validity",
+              "type": "string"
+            },
+            {
+              "name": "upgrade",
+              "label": "Higher-cost upgrade idea",
+              "type": "boolean"
+            }
+          ]
+        }
+      ]
     }
   ],
   "actions": [
