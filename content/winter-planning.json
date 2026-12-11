@@ -1,0 +1,28 @@
+{
+  "title": "Choose the comfort behind the scenery.",
+  "offers": [
+    {
+      "title": "Winter, just for two",
+      "description": "A private Kashmir escape with room for lakefront evenings, mountain views and time together. Begin with our seven-day honeymoon route and shape it around your dates.",
+      "points": ["Private journey for a couple", "Discuss room upgrades and special occasions", "Choose optional experiences before booking"],
+      "interest": "Private winter holiday for two: please share hotel and room options",
+      "trip": "kashmir-honeymoon",
+      "action": "Plan our winter escape"
+    },
+    {
+      "title": "Winter with your family",
+      "description": "Shorter outings, time to settle in and a route shaped around your family. Ask for a private version of the valley journey, with fewer hotel changes if you prefer.",
+      "points": ["Share children’s ages and room needs", "Discuss walking, stairs and rest time", "Choose stays around heating and comfort"],
+      "interest": "Private family winter holiday: please suggest a relaxed route and suitable rooms",
+      "trip": "",
+      "action": "Plan our family holiday"
+    }
+  ],
+  "details": [
+    {"title": "Rooms that suit you", "text": "Discuss hotel names, room categories, heating and hot water with our Srinagar team. Ask for recent room photographs when comparing your stay options."},
+    {"title": "Time to enjoy the day", "text": "Tell us if you prefer gentle walks, later starts or fewer hotel changes. We can discuss a private route around your arrival time and the places you most want to see."},
+    {"title": "A clear trip quote", "text": "Compare stays, meals and transport together. Gondola tickets, snow activities and local transfers are shown separately unless included in your selected package."}
+  ],
+  "heritageTitle": "Add a different side of Srinagar",
+  "heritageText": "Ask for a separate heritage afternoon or extra city night: Bait ul Meeras, Khanqah-e-Moula, old-city markets or an appointed carpet and traditional-art visit. Choose a focused route around your interests, opening times and worship. Craft purchases are optional."
+}
