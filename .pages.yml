@@ -2021,6 +2021,48 @@
           ]
         }
       ]
+    },
+    {
+      "name": "winter-promotion",
+      "label": "Winter special offer & popup",
+      "type": "file",
+      "path": "content/winter-promotion.json",
+      "format": "json",
+      "fields": [
+        {
+          "name": "enabled",
+          "label": "Show the winter offer",
+          "type": "boolean"
+        },
+        {
+          "name": "discount",
+          "label": "Discount per person — INR",
+          "type": "number",
+          "options": {
+            "min": 0
+          }
+        },
+        {
+          "name": "code",
+          "label": "Offer code",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "label": "Popup headline",
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "label": "Popup introduction",
+          "type": "text"
+        },
+        {
+          "name": "autoPopup",
+          "label": "Show popup once per session",
+          "type": "boolean"
+        }
+      ]
     }
   ],
   "actions": [
