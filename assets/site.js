@@ -195,5 +195,33 @@ guideSearch?.addEventListener('input',()=>{const terms=guideSearch.value.trim().
 const syncPublicSelects=enhanceSelects(document);
 document.addEventListener('holiday:controls-updated',syncPublicSelects);
 
-// Advance visible review rows; leave readers in control while they interact.
-(()=>{const motion=window.matchMedia('(prefers-reduced-motion: reduce)');document.querySelectorAll('.guest-review-grid').forEach(row=>{let hovered=false,resumeAt=0;row.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')hovered=true;});row.addEventListener('pointerleave',()=>{hovered=false;resumeAt=Date.now()+1500;});const pause=()=>{resumeAt=Date.now()+10000;};row.addEventListener('pointerdown',pause,{passive:true});row.addEventListener('wheel',pause,{passive:true});row.addEventListener('keydown',pause);window.setInterval(()=>{if(document.hidden||motion.matches||hovered||row.matches(':focus-within')||Date.now()<resumeAt)return;const bounds=row.getBoundingClientRect();if(bounds.bottom<=0||bounds.top>=innerHeight)return;const max=row.scrollWidth-row.clientWidth;if(max<2)return;let target=0;if(row.scrollLeft<max-3){const next=[...row.children].find(card=>card.getBoundingClientRect().left>bounds.left+12);target=next?Math.min(max,row.scrollLeft+next.getBoundingClientRect().left-bounds.left-2):max;}row.scrollTo({left:target,behavior:'smooth'});},5000);});})();
+// Continuous review loop, with manual control and reduced-motion support.
+(()=>{
+ const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+ document.querySelectorAll('.guest-review-grid').forEach(row=>{
+  const originals=[...row.children];if(originals.length<2)return;
+  let cycle=0,position=row.scrollLeft,last=0,hovered=false,resumeAt=0,visible=false;
+  const measure=()=>{const clone=row.querySelector('[data-review-clone]');cycle=clone?clone.getBoundingClientRect().left-originals[0].getBoundingClientRect().left:0;position=row.scrollLeft;};
+  const configure=()=>{
+   row.querySelectorAll('[data-review-clone]').forEach(card=>card.remove());
+   row.classList.toggle('continuous-reviews',!motion.matches);
+   if(!motion.matches)originals.forEach(card=>{const copy=card.cloneNode(true);copy.dataset.reviewClone='';copy.setAttribute('aria-hidden','true');copy.removeAttribute('id');copy.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));copy.querySelectorAll('a,button,input,select,textarea,[tabindex]').forEach(el=>el.tabIndex=-1);row.append(copy);});
+   measure();last=0;
+  };
+  configure();motion.addEventListener('change',configure);
+  new ResizeObserver(measure).observe(row);
+  new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;last=0;},{threshold:0}).observe(row);
+  row.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')hovered=true;});
+  row.addEventListener('pointerleave',()=>{hovered=false;resumeAt=performance.now()+1200;});
+  const pause=()=>{resumeAt=performance.now()+8000;};
+  row.addEventListener('pointerdown',pause,{passive:true});row.addEventListener('wheel',pause,{passive:true});row.addEventListener('keydown',pause);
+  function frame(now){
+   const delta=last?Math.min(now-last,50):0;last=now;
+   if(!document.hidden&&visible&&!motion.matches&&!hovered&&!row.matches(':focus-within')&&now>=resumeAt&&cycle>0){
+    position=(position+delta*.022)%cycle;row.scrollLeft=position;
+   }else position=row.scrollLeft;
+   requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+ });
+})();

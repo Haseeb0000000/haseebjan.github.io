@@ -15,3 +15,7 @@
 
 /* Hide the track while retaining touch, mouse-wheel and keyboard scrolling. */
 .guest-reviews .guest-review-grid{scrollbar-width:none;padding-bottom:8px}.guest-reviews .guest-review-grid::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* Frame-by-frame movement must not snap or ease between cards. */
+.guest-reviews .guest-review-grid.continuous-reviews{scroll-snap-type:none;scroll-behavior:auto}.continuous-reviews .guest-review{scroll-snap-align:none}
+@media(prefers-reduced-motion:reduce){.guest-reviews .guest-review-grid{scroll-behavior:auto}.guest-review-grid [data-review-clone]{display:none}}
