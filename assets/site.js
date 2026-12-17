@@ -200,7 +200,7 @@ document.addEventListener('holiday:controls-updated',syncPublicSelects);
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
  document.querySelectorAll('.guest-review-grid').forEach(row=>{
   const originals=[...row.children];if(originals.length<2)return;
-  let cycle=0,position=row.scrollLeft,last=0,hovered=false,resumeAt=0,visible=false;
+  let cycle=0,position=row.scrollLeft,last=0,resumeAt=0,visible=false;
   const measure=()=>{const clone=row.querySelector('[data-review-clone]');cycle=clone?clone.getBoundingClientRect().left-originals[0].getBoundingClientRect().left:0;position=row.scrollLeft;};
   const configure=()=>{
    row.querySelectorAll('[data-review-clone]').forEach(card=>card.remove());
@@ -211,13 +211,11 @@ document.addEventListener('holiday:controls-updated',syncPublicSelects);
   configure();motion.addEventListener('change',configure);
   new ResizeObserver(measure).observe(row);
   new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;last=0;},{threshold:0}).observe(row);
-  row.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')hovered=true;});
-  row.addEventListener('pointerleave',()=>{hovered=false;resumeAt=performance.now()+1200;});
   const pause=()=>{resumeAt=performance.now()+8000;};
   row.addEventListener('pointerdown',pause,{passive:true});row.addEventListener('wheel',pause,{passive:true});row.addEventListener('keydown',pause);
   function frame(now){
    const delta=last?Math.min(now-last,50):0;last=now;
-   if(!document.hidden&&visible&&!motion.matches&&!hovered&&!row.matches(':focus-within')&&now>=resumeAt&&cycle>0){
+   if(!document.hidden&&visible&&!motion.matches&&!row.matches(':focus-within')&&now>=resumeAt&&cycle>0){
     position=(position+delta*.022)%cycle;row.scrollLeft=position;
    }else position=row.scrollLeft;
    requestAnimationFrame(frame);
