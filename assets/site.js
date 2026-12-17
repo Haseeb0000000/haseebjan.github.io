@@ -200,7 +200,7 @@ document.addEventListener('holiday:controls-updated',syncPublicSelects);
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
  document.querySelectorAll('.guest-review-grid').forEach(row=>{
   const originals=[...row.children];if(originals.length<2)return;
-  let cycle=0,position=row.scrollLeft,last=0,resumeAt=0,visible=false;
+  let cycle=0,position=row.scrollLeft,last=0,resumeAt=0,visible=false,dragging=false;
   const measure=()=>{const clone=row.querySelector('[data-review-clone]');cycle=clone?clone.getBoundingClientRect().left-originals[0].getBoundingClientRect().left:0;position=row.scrollLeft;};
   const configure=()=>{
    row.querySelectorAll('[data-review-clone]').forEach(card=>card.remove());
@@ -211,15 +211,31 @@ document.addEventListener('holiday:controls-updated',syncPublicSelects);
   configure();motion.addEventListener('change',configure);
   new ResizeObserver(measure).observe(row);
   new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;last=0;},{threshold:0}).observe(row);
-  const pause=()=>{resumeAt=performance.now()+8000;};
-  row.addEventListener('pointerdown',pause,{passive:true});row.addEventListener('wheel',pause,{passive:true});row.addEventListener('keydown',pause);
+  const pause=()=>{resumeAt=performance.now()+1500;};
+  row.addEventListener('pointerdown',()=>{dragging=true;pause();},{passive:true});window.addEventListener('pointerup',()=>{if(dragging){dragging=false;pause();}},{passive:true});window.addEventListener('pointercancel',()=>{if(dragging){dragging=false;pause();}},{passive:true});row.addEventListener('wheel',pause,{passive:true});row.addEventListener('keydown',pause);
   function frame(now){
    const delta=last?Math.min(now-last,50):0;last=now;
-   if(!document.hidden&&visible&&!motion.matches&&!row.matches(':focus-within')&&now>=resumeAt&&cycle>0){
+   if(!document.hidden&&visible&&!motion.matches&&!dragging&&now>=resumeAt&&cycle>0){
     position=(position+delta*.022)%cycle;row.scrollLeft=position;
    }else position=row.scrollLeft;
    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
  });
+})();
+
+// Winter offer: user-opened, or once per session on the homepage and winter trips.
+(()=>{
+ const dialog=document.querySelector('#winter-promo-dialog');if(!dialog)return;
+ const key='holidayhost-winter-promo-'+(dialog.querySelector('[data-winter-code]')?.textContent||'winter');
+ let returnFocus=null;
+ const dismissed=()=>{try{return sessionStorage.getItem(key)==='dismissed';}catch{return false;}};
+ const open=()=>{if(dialog.open||document.querySelector('dialog[open]'))return;returnFocus=document.activeElement;dialog.showModal();};
+ document.querySelectorAll('[data-open-winter-promo]').forEach(button=>button.addEventListener('click',open));
+ dialog.querySelectorAll('[data-close-winter-promo]').forEach(button=>button.addEventListener('click',()=>dialog.close()));
+ dialog.addEventListener('close',()=>{try{sessionStorage.setItem(key,'dismissed');}catch{}returnFocus?.focus?.();});
+ dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
+ const copy=dialog.querySelector('[data-copy-winter-code]');
+ copy?.addEventListener('click',async()=>{const code=dialog.querySelector('[data-winter-code]').textContent;try{await navigator.clipboard.writeText(code);copy.textContent='Copied ✓';dialog.querySelector('[data-winter-copy-status]').textContent='Winter code copied.';}catch{dialog.querySelector('[data-winter-copy-status]').textContent='Your code is '+code;}});
+ if(dialog.dataset.autoPromo==='true')setTimeout(()=>{if(document.hidden||dismissed()||document.activeElement?.closest('input,textarea,select,form'))return;open();},12000);
 })();
