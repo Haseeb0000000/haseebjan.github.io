@@ -54,7 +54,7 @@ export function publicCopy(file,body){
  ['Not confirmed departures or festival schedules. Request a date and get availability in writing.','Request your preferred date; we’ll confirm availability.'],
  ['These are planning ideas, not confirmed Holiday Host departures or guaranteed services. Your quote must list inclusions, exclusions, timings and cancellation terms.','Your quote confirms the experience, timing, inclusions and price.'],
  ['Public sources inform these original planning proposals. They do not establish a Holiday Host partnership, current opening hours or permission to enter. Current arrangements must be verified with the institution.','Opening and visitor arrangements are checked with each institution before your visit.'],
- ['Yes. The owner supplied +91 99062 69900 as the business WhatsApp number. Review your enquiry, open WhatsApp, and press Send yourself.','Yes. Message us on +91 99062 69900. You can review your enquiry before sending it.'],
+ ['Yes. The owner supplied +91 91863 84709 as the business WhatsApp number. Review your enquiry, open WhatsApp, and press Send yourself.','Yes. Message us on +91 91863 84709. You can review your enquiry before sending it.'],
  ['Houseboat inspiration in Srinagar. This is not a photograph of a reserved or shortlisted hotel; a houseboat stay is optional unless specified in your quote.','Houseboats on Dal Lake, Srinagar. Ask about adding a houseboat stay.'],
  ['Khanqah-e-Moula · destination inspiration','Khanqah-e-Moula, Srinagar'],
  ['Verified property example for discussion only; no allocation, affiliation or rate is claimed.','Property option; availability and price confirmed in your quote.'],
