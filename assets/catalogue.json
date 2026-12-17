@@ -20,7 +20,7 @@
     "name": "Kashmir Winter Group Tour",
     "region": "Kashmir",
     "days": 7,
-    "price": 34000,
+    "price": 31000,
     "type": "Group"
   },
   {
@@ -28,7 +28,7 @@
     "name": "Kashmir Women-only Winter Trip",
     "region": "Kashmir",
     "days": 6,
-    "price": 27000,
+    "price": 24000,
     "type": "Women-only"
   },
   {
@@ -124,7 +124,7 @@
     "name": "Offbeat Kashmir Winter Tour",
     "region": "Kashmir",
     "days": 7,
-    "price": 31300,
+    "price": 28300,
     "type": "Group"
   },
   {
@@ -172,7 +172,7 @@
     "name": "Kashmir Winter Honeymoon",
     "region": "Kashmir",
     "days": 7,
-    "price": 39950,
+    "price": 36950,
     "type": "Private"
   },
   {
