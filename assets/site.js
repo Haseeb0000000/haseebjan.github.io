@@ -194,3 +194,6 @@ guideSearch?.addEventListener('input',()=>{const terms=guideSearch.value.trim().
 
 const syncPublicSelects=enhanceSelects(document);
 document.addEventListener('holiday:controls-updated',syncPublicSelects);
+
+// Advance visible review rows; leave readers in control while they interact.
+(()=>{const motion=window.matchMedia('(prefers-reduced-motion: reduce)');document.querySelectorAll('.guest-review-grid').forEach(row=>{let hovered=false,resumeAt=0;row.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')hovered=true;});row.addEventListener('pointerleave',()=>{hovered=false;resumeAt=Date.now()+1500;});const pause=()=>{resumeAt=Date.now()+10000;};row.addEventListener('pointerdown',pause,{passive:true});row.addEventListener('wheel',pause,{passive:true});row.addEventListener('keydown',pause);window.setInterval(()=>{if(document.hidden||motion.matches||hovered||row.matches(':focus-within')||Date.now()<resumeAt)return;const bounds=row.getBoundingClientRect();if(bounds.bottom<=0||bounds.top>=innerHeight)return;const max=row.scrollWidth-row.clientWidth;if(max<2)return;let target=0;if(row.scrollLeft<max-3){const next=[...row.children].find(card=>card.getBoundingClientRect().left>bounds.left+12);target=next?Math.min(max,row.scrollLeft+next.getBoundingClientRect().left-bounds.left-2):max;}row.scrollTo({left:target,behavior:'smooth'});},5000);});})();
