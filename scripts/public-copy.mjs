@@ -2,6 +2,8 @@ import {compactEnquiries} from './compact-enquiries.mjs';
 // Keep the visitor journey concise; detailed attribution and policy wording
 // remain on their dedicated pages. Owner-authored changes pass through unchanged.
 export function publicCopy(file,body){
+ // Preserve word separation when mobile styles allow headings to wrap naturally.
+ body=body.replace(/<h([1-3])\b([^>]*)>([\s\S]*?)<\/h\1>/g,(_,level,attrs,text)=>`<h${level}${attrs}>${text.replace(/<br\s*\/?>(?:\s*)/g,'<br> ')}</h${level}>`);
  if(['credits.html','admin.html','privacy.html','terms.html','cancellation.html'].includes(file))return body;
  const replacements=[
  ['Talk to a travel expert','Talk to our team'],
