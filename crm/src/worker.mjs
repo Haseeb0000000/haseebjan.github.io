@@ -1,5 +1,7 @@
+import {extraTypes,editableBy,validatePayment} from '../public/features-domain.mjs';
+import {filesRoute} from './files.mjs';
 import {validateRecord,quoteTotals,quoteChanged,aiContext} from '../public/domain.mjs';
-const tables=['enquiries','tasks','quotes','bookings','suppliers'];
+const tables=['enquiries','tasks','quotes','bookings','suppliers',...extraTypes];
 const headers={ 'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=()'};
 const csp="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'";
 const json=(value,status=200,extra={})=>new Response(JSON.stringify(value),{status,headers:{...headers,'Content-Type':'application/json; charset=utf-8',...extra}});
@@ -10,15 +12,16 @@ function setSession(response,session,secure=true){const suffix=`; HttpOnly; Same
 async function body(request){if(!request.headers.get('content-type')?.includes('application/json'))fail(415,'Send JSON data.');const reader=request.body?.getReader();if(!reader)return {};let size=0,chunks=[];for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>40000){await reader.cancel();fail(413,'This request is too large.');}chunks.push(value)}const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}try{return JSON.parse(new TextDecoder().decode(bytes))}catch{fail(400,'Invalid request data.')}}
 async function upstream(env,path,options={},token){const response=await fetch(env.SUPABASE_URL+path,{...options,headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...options.headers},signal:AbortSignal.timeout(15000)});let data;try{data=await response.json()}catch{data=null}if(!response.ok){if(response.status===401||response.status===403)fail(response.status,'You do not have access to this workspace.');fail(502,'The database could not complete this request. Please try again.')}return data;}
 async function auth(request,env){const c=cookies(request);let token=c.hh_access,session=null,user=null;if(token){const r=await fetch(env.SUPABASE_URL+'/auth/v1/user',{headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)});if(r.ok)user=await r.json();}if(!user&&c.hh_refresh){try{session=await upstream(env,'/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:c.hh_refresh})});token=session.access_token;user=session.user}catch{fail(401,'Please sign in again.')}}if(!user)fail(401,'Please sign in.');const memberships=await upstream(env,'/rest/v1/crm_memberships?user_id=eq.'+encodeURIComponent(user.id)+'&select=team_id,role',{},token);const membership=memberships?.[0];if(!membership)fail(403,'This account has not been invited to the Holiday Host CRM.');return {user,token,session,...membership};}
-async function records(env,identity){const results=await Promise.all(tables.map(async type=>{const rows=await upstream(env,`/rest/v1/crm_${type}?archived=eq.false&select=id,data,created_at&order=created_at.asc&limit=1001`,{},identity.token);if(rows.length>1000)fail(409,'This workspace needs pagination before loading more than 1,000 records per section.');return [type,rows.map(r=>({...r.data,id:r.id,createdAt:r.created_at}))]}));return Object.fromEntries(results);}
+async function records(env,identity){const results=await Promise.all(tables.map(async type=>{if(['payments','campaigns'].includes(type)&&identity.role!=='owner')return [type,[]];const rows=await upstream(env,`/rest/v1/crm_${type}?archived=eq.false&select=id,data,created_at,updated_at&order=created_at.asc&limit=1001`,{},identity.token);if(rows.length>1000)fail(409,'This workspace needs pagination before loading more than 1,000 records per section.');return [type,rows.map(r=>({...r.data,id:r.id,createdAt:r.created_at,updatedAt:r.updated_at}))]}));return Object.fromEntries(results);}
 async function findRecord(env,type,id,identity){if(!/^[0-9a-f-]{36}$/i.test(id))fail(400,'Invalid record reference.');const rows=await upstream(env,`/rest/v1/crm_${type}?id=eq.${id}&archived=eq.false&select=id,data`,{},identity.token);if(!rows?.length)fail(404,'Record not found.');return {...rows[0].data,id:rows[0].id};}
 const actions={summary:'Summarise the selected enquiry, missing details and next steps.',reply:'Draft a brief, warm first reply asking only the necessary missing questions.',followup:'Draft a polite, specific follow-up. Do not invent previous contact or availability.',itinerary:'Draft an itinerary outline using the approved trip context provided. If route details are missing, ask for them. Do not invent hotel names, inclusions, travel times or confirmed access.', 'quote-review':'Identify missing details and inconsistencies in the quotation. Use the supplied calculated totals; never change or recalculate commercial commitments.',briefing:'Prepare a concise daily briefing from the records. Mention record IDs for actionable items.',ask:'Answer the question using only the workspace records. If the answer is missing, say so.'};
+Object.assign(actions,{'hotel-compare':'Compare only the recorded supplier properties, rates, validity dates and facilities. Clearly flag expired or unverified rates. Never claim live availability.','packing':'Draft a practical seasonal packing checklist. Do not claim live weather or access information.','review-request':'Draft a neutral request for honest feedback. Never suggest a positive rating, incentive, invented review or filtering out unhappy guests.',campaign:'Draft a concise message for the stated opted-in audience. Do not claim it was sent or invent an offer.',translate:'Translate the supplied draft into the requested language without changing prices, dates, inclusions or terms. Ask for a target language if missing.',extract:'Extract the travel requirements from the supplied message as a clearly labelled draft. Identify missing or ambiguous fields. Do not save or update records.'});
 export async function handle(request,env){const url=new URL(request.url);if(!url.pathname.startsWith('/api/')){const response=await env.ASSETS.fetch(request);const h=new Headers(response.headers);Object.entries(headers).forEach(([k,v])=>h.set(k,v));h.set('Content-Security-Policy',csp);h.set('X-Robots-Tag','noindex, nofollow');return new Response(response.body,{status:response.status,headers:h})}
  let identity;try{
  if(!['GET','POST','PATCH','DELETE'].includes(request.method))fail(405,'Method not allowed.');
  if(request.method!=='GET'&&request.headers.get('origin')!==url.origin)fail(403,'This request must come from your CRM.');
  const configured=Boolean(env.SUPABASE_URL&&env.SUPABASE_PUBLISHABLE_KEY);
- if(url.pathname==='/api/config'&&request.method==='GET')return json({configured,demoEnabled:env.DEMO_ENABLED==='true',aiEnabled:Boolean(configured&&env.AI_ENABLED==='true'&&env.OPENAI_API_KEY&&env.OPENAI_MODEL&&env.AI_RATE_LIMITER)});
+ if(url.pathname==='/api/config'&&request.method==='GET')return json({configured,schemaVersion:2,filesEnabled:configured&&env.FILES_ENABLED==='true',demoEnabled:env.DEMO_ENABLED==='true',aiEnabled:Boolean(configured&&env.AI_ENABLED==='true'&&env.OPENAI_API_KEY&&env.OPENAI_MODEL&&env.AI_RATE_LIMITER)});
  if(!configured)fail(503,'The private database is not connected yet.');
  if(url.pathname==='/api/auth/login'&&request.method==='POST'){
   if(!env.AUTH_RATE_LIMITER)fail(503,'Sign-in rate protection must be configured before launch.');
@@ -30,16 +33,23 @@ export async function handle(request,env){const url=new URL(request.url);if(!url
  }
  if(url.pathname==='/api/auth/logout'&&request.method==='POST'){const c=cookies(request);if(c.hh_access)try{await upstream(env,'/auth/v1/logout',{method:'POST'},c.hh_access)}catch{}return setSession(json({ok:true}),{},url.protocol==='https:');}
  identity=await auth(request,env);let response;
- if(url.pathname==='/api/me'&&request.method==='GET')response=json({email:identity.user.email,role:identity.role});
+ if(url.pathname.startsWith('/api/files/'))response=await filesRoute(request,env,identity,{findRecord,upstream,fail,json});
+ else if(url.pathname==='/api/me'&&request.method==='GET')response=json({email:identity.user.email,role:identity.role});
  else if(url.pathname==='/api/records'&&request.method==='GET')response=json(await records(env,identity));
  else if(url.pathname.startsWith('/api/records/')){
-  const [, , ,type,id]=url.pathname.split('/');if(!tables.includes(type))fail(404,'Unknown record type.');
+  const [, , ,type,id]=url.pathname.split('/');if(!tables.includes(type))fail(404,'Unknown record type.');if(!editableBy(identity.role,type))fail(403,'Owner access is required, or this record is read-only.');if(type==='payments'&&request.method==='DELETE')fail(400,'Void a payment with a reason instead of archiving it.');
   if(request.method==='DELETE'){if(!id)fail(400,'Choose a record.');await findRecord(env,type,id,identity);await upstream(env,`/rest/v1/crm_${type}?id=eq.${id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({archived:true})},identity.token);response=json({ok:true});}
   else if(['POST','PATCH'].includes(request.method)){
-   const row=await body(request);delete row.id;delete row.createdAt;delete row.team_id;delete row.role;
+   const row=await body(request);delete row.id;delete row.createdAt;delete row.updatedAt;delete row.team_id;delete row.role;
+   if(type==='enquiries'&&row.marketingConsent===true&&!row.consentRecordedAt)row.consentRecordedAt=new Date().toISOString();
    try{validateRecord(type,row)}catch(e){fail(400,e.message)}
    if(request.method==='PATCH'){if(!id)fail(400,'Choose a record.');const old=await findRecord(env,type,id,identity);if(type==='quotes'&&['Sent','Accepted'].includes(old.status)&&quoteChanged(old,row))fail(409,'Create a new draft revision to preserve the existing quotation.');}else if(id)fail(400,'Invalid record path.');
    if(type==='quotes')await findRecord(env,'enquiries',row.enquiryId,identity);
+   if(['documents','interactions'].includes(type))await findRecord(env,'enquiries',row.enquiryId,identity);
+   if(['payments','operations'].includes(type))await findRecord(env,'bookings',row.bookingId,identity);
+   if(row.supplierId)await findRecord(env,'suppliers',row.supplierId,identity);
+   if(type==='documents'){for(const key of ['objectPath','fileName','mediaType','size'])delete row[key];if(id){const old=await findRecord(env,type,id,identity);for(const key of ['objectPath','fileName','mediaType','size'])if(old[key]!==undefined)row[key]=old[key];}}
+   if(type==='payments'){const rows=await upstream(env,'/rest/v1/crm_payments?archived=eq.false&select=id,data',{},identity.token),payments=rows.map(r=>({...r.data,id:r.id}));try{validatePayment({...row,id},payments,await findRecord(env,'bookings',row.bookingId,identity))}catch(e){fail(400,e.message)}}
    if(type==='tasks'&&row.enquiryId)await findRecord(env,'enquiries',row.enquiryId,identity);
    if(type==='bookings'){
     await findRecord(env,'enquiries',row.enquiryId,identity);const quote=await findRecord(env,'quotes',row.quoteId,identity);
@@ -57,6 +67,8 @@ export async function handle(request,env){const url=new URL(request.url);if(!url
   const input=await body(request);if(!actions[input.action])fail(400,'Choose an AI task.');if(typeof input.instruction!=='string'||input.instruction.length>1200)fail(400,'Keep the instruction under 1,200 characters.');
   const all=await records(env,identity);if(input.enquiryId&&!all.enquiries.some(e=>e.id===input.enquiryId))fail(404,'Enquiry not found.');
   const contextData=aiContext(all,input.enquiryId);
+  if(['hotel-compare','quote-review'].includes(input.action))contextData.suppliers=all.suppliers.map(s=>({name:s.name,type:s.type,location:s.location,rate:s.rate,validUntil:s.validUntil,verified:s.verified,heating:s.heating,facilities:s.facilities,mealPlan:s.mealPlan,category:s.category}));
+  if(input.action==='campaign')contextData.marketingConsentNotice='Draft only. The CRM audience selector requires recorded marketing consent. No messages are sent by this assistant.';
   if(input.action==='itinerary'){
    const selected=all.enquiries.find(e=>e.id===input.enquiryId);if(!selected)fail(400,'Choose an enquiry for an itinerary draft.');
    const source=await env.ASSETS.fetch(new Request(url.origin+'/trip-library.json'));

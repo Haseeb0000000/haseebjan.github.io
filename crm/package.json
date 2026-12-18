@@ -1,1 +1,14 @@
-{"name":"holiday-host-crm","private":true,"type":"module","scripts":{"prepare":"node scripts/prepare.mjs","dev":"node scripts/prepare.mjs && node scripts/dev.mjs","test":"node --test tests/*.test.mjs","check":"node scripts/prepare.mjs && node --check public/app.mjs && node --check src/worker.mjs && node --test tests/*.test.mjs"},"engines":{"node":">=22"}}
+{
+  "name": "holiday-host-crm",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare": "node scripts/prepare.mjs",
+    "dev": "node scripts/prepare.mjs && node scripts/dev.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node scripts/prepare.mjs && node --check public/app.mjs && node --check public/features.mjs && node --check src/worker.mjs && node --check src/files.mjs && node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

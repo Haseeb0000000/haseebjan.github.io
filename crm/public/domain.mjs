@@ -1,7 +1,8 @@
+import {extraTypes,validateExtended,paymentSummary} from './features-domain.mjs';
 export const stages=['New','Contacted','Quote sent','Follow-up','Booked','Lost / postponed'];
 export const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(Number(n)||0);
 export const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
-export const quoteChanged=(a,b)=>['enquiryId','title','items','margin','tax','discount','notes'].some(k=>JSON.stringify(a[k]??'')!==JSON.stringify(b[k]??''));
+export const quoteChanged=(a,b)=>['enquiryId','title','items','margin','tax','discount','notes','validUntil'].some(k=>JSON.stringify(a[k]??'')!==JSON.stringify(b[k]??''));
 export function quoteTotals(q){
  const items=q.items||[];let subtotal=0;
  for(const i of items){const qty=Number(i.qty),rate=Number(i.rate);if(!Number.isInteger(qty)||qty<1||qty>1000||!Number.isFinite(rate)||rate<0)throw Error('Enter valid quantities and prices.');subtotal+=Math.round(rate*100)*qty;}
@@ -12,9 +13,11 @@ export function quoteTotals(q){
  return {cost:subtotal/100,markup:markup/100,discount:discount/100,tax:taxAmount/100,total:(taxable+taxAmount)/100,estimatedMargin:(markup-discount)/100};
 }
 export function validateRecord(type,row){
+ if(extraTypes.includes(type))return validateExtended(type,row);
  const allowed=['enquiries','tasks','quotes','bookings','suppliers'];if(!allowed.includes(type))throw Error('Unknown record type.');
  if(type==='enquiries'){
   if(!String(row.name||'').trim())throw Error('A customer name is required.');
+  if(row.marketingConsent===true&&!String(row.consentSource||'').trim())throw Error('Record how the customer gave marketing consent.');
   if(!stages.includes(row.stage))throw Error('Choose a valid enquiry stage.');
   if(!Number.isInteger(Number(row.travellers))||Number(row.travellers)<1||Number(row.travellers)>100)throw Error('Travellers must be between 1 and 100.');
  }
@@ -28,7 +31,7 @@ export function validateRecord(type,row){
  for(const v of Object.values(row))if(typeof v==='string'&&v.length>10000)throw Error('This text is too long.');
  return row;
 }
-export function briefing(data){const now=today();return {newEnquiries:data.enquiries.filter(e=>e.stage==='New'),followups:data.tasks.filter(t=>!t.done&&t.due<=now),arrivals:data.bookings.filter(b=>b.start>=now&&b.status!=='Cancelled').sort((a,b)=>a.start.localeCompare(b.start)).slice(0,5),outstanding:data.bookings.reduce((sum,b)=>sum+(b.status==='Cancelled'?0:Math.max(0,Number(b.total)-Number(b.paid))),0)};}
+export function briefing(data){const now=today();return {newEnquiries:data.enquiries.filter(e=>e.stage==='New'),followups:data.tasks.filter(t=>!t.done&&t.due<=now),arrivals:data.bookings.filter(b=>b.start>=now&&b.status!=='Cancelled').sort((a,b)=>a.start.localeCompare(b.start)).slice(0,5),outstanding:data.bookings.reduce((sum,b)=>sum+(b.status==='Cancelled'?0:paymentSummary(data.payments||[],b).balance),0)};}
 export function aiContext(data,enquiryId){
  const selected=data.enquiries.filter(e=>!enquiryId||e.id===enquiryId);
  return {date:today(),enquiries:selected.map(e=>({id:e.id,destination:e.destination,start:e.start,travellers:e.travellers,budget:e.budget,stage:e.stage,notes:e.notes})),tasks:data.tasks.filter(t=>!enquiryId||t.enquiryId===enquiryId).map(t=>({title:t.title,due:t.due,done:t.done})),quotes:data.quotes.filter(q=>!enquiryId||q.enquiryId===enquiryId).map(q=>({title:q.title,status:q.status,items:q.items,total:quoteTotals(q).total})),bookings:data.bookings.filter(b=>!enquiryId||b.enquiryId===enquiryId).map(b=>({start:b.start,status:b.status,total:b.total,paid:b.paid,suppliersConfirmed:b.suppliersConfirmed}))};
