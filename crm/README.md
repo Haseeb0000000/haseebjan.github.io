@@ -45,8 +45,8 @@ All output is a draft for human review. There is no automatic WhatsApp/email sen
 
 - Website enquiries still go through the existing website/Formspree flow. They are **not connected to this CRM yet**. Add and test a protected intake integration after database setup; preserve delivery to the existing inbox until end-to-end capture and duplicate handling pass.
 - WhatsApp messages are entered manually in this version. Automatic conversation capture needs a separate approved WhatsApp integration.
-- Email notifications, scheduled reminders, document uploads, calendar feeds, automatic supplier checks and accounting are not enabled yet. Follow-ups currently appear in the CRM dashboard.
-- Staff currently share team records. Financial permissions need a dedicated review before adding staff; start with the owner only. There is no staff-invitation screen yet.
+- Email notifications, scheduled background reminders, live calendar feeds, automatic supplier checks and accounting integrations are not connected. Calendar snapshot export and on-demand follow-up generation are included. Private file handling is prepared but disabled until storage and access are verified.
+- Staff currently share team records. Payments and campaigns are owner-only; settings are owner-editable. Start with the owner only until real-account access tests pass. There is no staff-invitation screen yet.
 - Schema RLS prevents cross-team record access. Full database integration tests, schema-advisor checks, backup/restore verification and payment change auditing remain required before production customer use.
 - The first data load supports up to 1,000 records per section and explicitly errors above that limit; add pagination as the business grows.
 

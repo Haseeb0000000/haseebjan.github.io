@@ -1,6 +1,7 @@
+import {extraDemo} from './features-demo.mjs';
 import {today} from './domain.mjs';
 const day=(n)=>{const d=new Date(today()+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
-export function demoData(){return {
+export function demoData(){return {...extraDemo(today()),
  enquiries:[
  {id:'sample-1',name:'Sample couple',phone:'',email:'',destination:'Kashmir',trip:'Winter honeymoon',start:day(30),travellers:2,budget:'₹30,000–₹45,000 per person',stage:'New',source:'Website',notes:'Private trip. Comfortable hotels with heating, relaxed days and a houseboat option.',createdAt:new Date().toISOString()},
  {id:'sample-2',name:'Sample family',phone:'',email:'',destination:'Kashmir',trip:'Family winter holiday',start:day(20),travellers:4,budget:'₹25,000 per person',stage:'Quote sent',source:'WhatsApp — entered manually',notes:'Two adults and two children. Ask children’s ages and preferred room sharing.',createdAt:new Date().toISOString()},
