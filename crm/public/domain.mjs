@@ -1,0 +1,31 @@
+export const stages=['New','Contacted','Quote sent','Follow-up','Booked','Lost / postponed'];
+export const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(Number(n)||0);
+export const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+export function quoteTotals(q){
+ const items=q.items||[];let subtotal=0;
+ for(const i of items){const qty=Number(i.qty),rate=Number(i.rate);if(!Number.isInteger(qty)||qty<1||qty>1000||!Number.isFinite(rate)||rate<0)throw Error('Enter valid quantities and prices.');subtotal+=Math.round(rate*100)*qty;}
+ const margin=Number(q.margin||0),tax=Number(q.tax||0),discount=Math.round(Number(q.discount||0)*100);
+ if(![margin,tax,discount].every(Number.isFinite)||margin<0||margin>100||tax<0||tax>100||discount<0)throw Error('Check margin, tax and discount.');
+ const markup=Math.round(subtotal*margin/100);if(discount>subtotal+markup)throw Error('Discount cannot exceed the package value.');
+ const taxable=subtotal+markup-discount,taxAmount=Math.round(taxable*tax/100);
+ return {cost:subtotal/100,markup:markup/100,discount:discount/100,tax:taxAmount/100,total:(taxable+taxAmount)/100,estimatedMargin:(markup-discount)/100};
+}
+export function validateRecord(type,row){
+ const allowed=['enquiries','tasks','quotes','bookings','suppliers'];if(!allowed.includes(type))throw Error('Unknown record type.');
+ if(type==='enquiries'){
+  if(!String(row.name||'').trim())throw Error('A customer name is required.');
+  if(!stages.includes(row.stage))throw Error('Choose a valid enquiry stage.');
+  if(!Number.isInteger(Number(row.travellers))||Number(row.travellers)<1||Number(row.travellers)>100)throw Error('Travellers must be between 1 and 100.');
+ }
+ if(type==='tasks'&&(!row.title||!row.due))throw Error('A follow-up needs a title and due date.');
+ if(type==='quotes'){if(!row.enquiryId||!row.title||!(row.items?.length))throw Error('Choose an enquiry and add a cost item.');quoteTotals(row);if(!['Draft','Sent','Accepted','Declined'].includes(row.status))throw Error('Choose a valid quote status.');}
+ if(type==='bookings'){if(!row.enquiryId||!row.quoteId)throw Error('A booking must link to an enquiry and quote.');if(!['Pending confirmation','Confirmed','Travelling','Completed','Cancelled'].includes(row.status))throw Error('Choose a valid booking status.');if(!Number.isFinite(Number(row.total))||Number(row.total)<0||!Number.isFinite(Number(row.paid))||Number(row.paid)<0||Number(row.paid)>Number(row.total))throw Error('Check the booking total and payment amount.');if(row.status==='Confirmed'&&!row.suppliersConfirmed)throw Error('Confirm supplier arrangements before marking this booking confirmed.');}
+ if(type==='suppliers'&&!String(row.name||'').trim())throw Error('A supplier name is required.');
+ for(const v of Object.values(row))if(typeof v==='string'&&v.length>10000)throw Error('This text is too long.');
+ return row;
+}
+export function briefing(data){const now=today();return {newEnquiries:data.enquiries.filter(e=>e.stage==='New'),followups:data.tasks.filter(t=>!t.done&&t.due<=now),arrivals:data.bookings.filter(b=>b.start>=now&&b.status!=='Cancelled').sort((a,b)=>a.start.localeCompare(b.start)).slice(0,5),outstanding:data.bookings.reduce((sum,b)=>sum+(b.status==='Cancelled'?0:Math.max(0,Number(b.total)-Number(b.paid))),0)};}
+export function aiContext(data,enquiryId){
+ const selected=data.enquiries.filter(e=>!enquiryId||e.id===enquiryId);
+ return {date:today(),enquiries:selected.map(e=>({id:e.id,destination:e.destination,start:e.start,travellers:e.travellers,budget:e.budget,stage:e.stage,notes:e.notes})),tasks:data.tasks.filter(t=>!enquiryId||t.enquiryId===enquiryId).map(t=>({title:t.title,due:t.due,done:t.done})),quotes:data.quotes.filter(q=>!enquiryId||q.enquiryId===enquiryId).map(q=>({title:q.title,status:q.status,items:q.items,total:quoteTotals(q).total})),bookings:data.bookings.filter(b=>!enquiryId||b.enquiryId===enquiryId).map(b=>({start:b.start,status:b.status,total:b.total,paid:b.paid,suppliersConfirmed:b.suppliersConfirmed}))};
+}
