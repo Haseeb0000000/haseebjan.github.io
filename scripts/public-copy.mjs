@@ -1,3 +1,4 @@
+import {compactEnquiries} from './compact-enquiries.mjs';
 // Keep the visitor journey concise; detailed attribution and policy wording
 // remain on their dedicated pages. Owner-authored changes pass through unchanged.
 export function publicCopy(file,body){
@@ -79,5 +80,5 @@ export function publicCopy(file,body){
  for(const [from,to]of replacements)body=body.split(from).join(to);
  body=body.replace(/<p[^>]*>Phone and WhatsApp supplied by the owner\. Email carried over from the existing website\.<\/p>/g,'');
  body=body.replace(/<p[^>]*>Opening hours to be confirmed\.<\/p>/g,'');
- return body.replaceAll('1 days · 0 nights','1-day experience').replaceAll('1 days / 0 nights','1-day experience').replaceAll('1 days','1 day').replaceAll('0 nights','No overnight stay').replaceAll('Opening hours to be confirmed.','').replace(/<p>\s*<\/p>/g,'');
+ return compactEnquiries(body).replaceAll('1 days · 0 nights','1-day experience').replaceAll('1 days / 0 nights','1-day experience').replaceAll('1 days','1 day').replaceAll('0 nights','No overnight stay').replaceAll('Opening hours to be confirmed.','').replace(/<p>\s*<\/p>/g,'');
 }
