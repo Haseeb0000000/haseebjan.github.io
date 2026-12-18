@@ -1,6 +1,7 @@
 export const stages=['New','Contacted','Quote sent','Follow-up','Booked','Lost / postponed'];
 export const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(Number(n)||0);
 export const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+export const quoteChanged=(a,b)=>['enquiryId','title','items','margin','tax','discount','notes'].some(k=>JSON.stringify(a[k]??'')!==JSON.stringify(b[k]??''));
 export function quoteTotals(q){
  const items=q.items||[];let subtotal=0;
  for(const i of items){const qty=Number(i.qty),rate=Number(i.rate);if(!Number.isInteger(qty)||qty<1||qty>1000||!Number.isFinite(rate)||rate<0)throw Error('Enter valid quantities and prices.');subtotal+=Math.round(rate*100)*qty;}
@@ -18,9 +19,12 @@ export function validateRecord(type,row){
   if(!Number.isInteger(Number(row.travellers))||Number(row.travellers)<1||Number(row.travellers)>100)throw Error('Travellers must be between 1 and 100.');
  }
  if(type==='tasks'&&(!row.title||!row.due))throw Error('A follow-up needs a title and due date.');
- if(type==='quotes'){if(!row.enquiryId||!row.title||!(row.items?.length))throw Error('Choose an enquiry and add a cost item.');quoteTotals(row);if(!['Draft','Sent','Accepted','Declined'].includes(row.status))throw Error('Choose a valid quote status.');}
+ if(type==='quotes'){if(!row.enquiryId||!row.title||!Array.isArray(row.items)||!row.items.length||row.items.some(i=>!String(i.label||'').trim()))throw Error('Choose an enquiry and name each cost item.');quoteTotals(row);if(!['Draft','Sent','Accepted','Declined'].includes(row.status))throw Error('Choose a valid quote status.');}
  if(type==='bookings'){if(!row.enquiryId||!row.quoteId)throw Error('A booking must link to an enquiry and quote.');if(!['Pending confirmation','Confirmed','Travelling','Completed','Cancelled'].includes(row.status))throw Error('Choose a valid booking status.');if(!Number.isFinite(Number(row.total))||Number(row.total)<0||!Number.isFinite(Number(row.paid))||Number(row.paid)<0||Number(row.paid)>Number(row.total))throw Error('Check the booking total and payment amount.');if(row.status==='Confirmed'&&!row.suppliersConfirmed)throw Error('Confirm supplier arrangements before marking this booking confirmed.');}
  if(type==='suppliers'&&!String(row.name||'').trim())throw Error('A supplier name is required.');
+ if(type==='suppliers'&&row.verified&&(!row.rate||!row.validUntil))throw Error('Add the checked rate and its validity date before marking it verified.');
+ for(const key of ['name','title','phone','email','destination','trip','budget','source','notes','location','contact','rate'])if(row[key]!==undefined&&typeof row[key]!=='string')throw Error('Check the record fields.');
+ for(const key of ['start','due','validUntil'])if(row[key]&&!/^\d{4}-\d{2}-\d{2}$/.test(row[key]))throw Error('Enter a valid date.');
  for(const v of Object.values(row))if(typeof v==='string'&&v.length>10000)throw Error('This text is too long.');
  return row;
 }
