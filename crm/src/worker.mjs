@@ -9,7 +9,7 @@ class HttpError extends Error{constructor(status,message){super(message);this.st
 const fail=(status,message)=>{throw new HttpError(status,message)};
 function cookies(request){return Object.fromEntries((request.headers.get('cookie')||'').split(';').map(s=>s.trim().split(/=(.*)/s)).filter(a=>a.length>1).map(([k,v])=>[k,v]));}
 function setSession(response,session,secure=true){const suffix=`; HttpOnly; SameSite=Strict; Path=/api${secure?'; Secure':''}`;response.headers.append('Set-Cookie',`hh_access=${session.access_token||''}; Max-Age=${session.expires_in||0}${suffix}`);response.headers.append('Set-Cookie',`hh_refresh=${session.refresh_token||''}; Max-Age=${session.refresh_token?604800:0}${suffix}`);return response;}
-async function body(request){if(!request.headers.get('content-type')?.includes('application/json'))fail(415,'Send JSON data.');const reader=request.body?.getReader();if(!reader)return {};let size=0,chunks=[];for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>40000){await reader.cancel();fail(413,'This request is too large.');}chunks.push(value)}const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}try{return JSON.parse(new TextDecoder().decode(bytes))}catch{fail(400,'Invalid request data.')}}
+async function body(request){if(!request.headers.get('content-type')?.includes('application/json'))fail(415,'Send JSON data.');const reader=request.body?.getReader();if(!reader)return {};let size=0,chunks=[];for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>40000){await reader.cancel();fail(413,'This request is too large.');}chunks.push(value)}const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}try{const parsed=JSON.parse(new TextDecoder().decode(bytes));if(!parsed||Array.isArray(parsed)||typeof parsed!=='object')fail(400,'Send a JSON object.');return parsed}catch{fail(400,'Invalid request data.')}}
 async function upstream(env,path,options={},token){const response=await fetch(env.SUPABASE_URL+path,{...options,headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...options.headers},signal:AbortSignal.timeout(15000)});let data;try{data=await response.json()}catch{data=null}if(!response.ok){if(response.status===401||response.status===403)fail(response.status,'You do not have access to this workspace.');fail(502,'The database could not complete this request. Please try again.')}return data;}
 async function auth(request,env){const c=cookies(request);let token=c.hh_access,session=null,user=null;if(token){const r=await fetch(env.SUPABASE_URL+'/auth/v1/user',{headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)});if(r.ok)user=await r.json();}if(!user&&c.hh_refresh){try{session=await upstream(env,'/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:c.hh_refresh})});token=session.access_token;user=session.user}catch{fail(401,'Please sign in again.')}}if(!user)fail(401,'Please sign in.');const memberships=await upstream(env,'/rest/v1/crm_memberships?user_id=eq.'+encodeURIComponent(user.id)+'&select=team_id,role',{},token);const membership=memberships?.[0];if(!membership)fail(403,'This account has not been invited to the Holiday Host CRM.');return {user,token,session,...membership};}
 async function records(env,identity){const results=await Promise.all(tables.map(async type=>{if(['payments','campaigns'].includes(type)&&identity.role!=='owner')return [type,[]];const rows=await upstream(env,`/rest/v1/crm_${type}?archived=eq.false&select=id,data,created_at,updated_at&order=created_at.asc&limit=1001`,{},identity.token);if(rows.length>1000)fail(409,'This workspace needs pagination before loading more than 1,000 records per section.');return [type,rows.map(r=>({...r.data,id:r.id,createdAt:r.created_at,updatedAt:r.updated_at}))]}));return Object.fromEntries(results);}
@@ -23,6 +23,21 @@ export async function handle(request,env){const url=new URL(request.url);if(!url
  const configured=Boolean(env.SUPABASE_URL&&env.SUPABASE_PUBLISHABLE_KEY);
  if(url.pathname==='/api/config'&&request.method==='GET')return json({configured,schemaVersion:2,filesEnabled:configured&&env.FILES_ENABLED==='true',demoEnabled:env.DEMO_ENABLED==='true',aiEnabled:Boolean(configured&&env.AI_ENABLED==='true'&&env.OPENAI_API_KEY&&env.OPENAI_MODEL&&env.AI_RATE_LIMITER)});
  if(!configured)fail(503,'The private database is not connected yet.');
+ if(['/api/auth/invite-session','/api/auth/recover'].includes(url.pathname)&&request.method==='POST'){
+  if(!env.AUTH_RATE_LIMITER)fail(503,'Sign-in protection must be configured.');
+  if(!(await env.AUTH_RATE_LIMITER.limit({key:request.headers.get('cf-connecting-ip')||'unknown'})).success)fail(429,'Please wait before trying again.');
+  const input=await body(request);
+  if(url.pathname.endsWith('/recover')){
+   if(typeof input.email!=='string'||!input.email.includes('@')||input.email.length>254)fail(400,'Enter your work email.');
+   try{await upstream(env,'/auth/v1/recover?redirect_to='+encodeURIComponent(url.origin+'/?auth=recovery'),{method:'POST',body:JSON.stringify({email:input.email})})}catch{}
+   return json({ok:true,message:'If this email can access the CRM, a password-reset email will arrive shortly.'});
+  }
+  if(typeof input.accessToken!=='string'||typeof input.refreshToken!=='string'||input.accessToken.length>10000||input.refreshToken.length>2000)fail(400,'This invitation link is invalid.');
+  let user;try{user=await upstream(env,'/auth/v1/user',{},input.accessToken)}catch{fail(401,'This invitation has expired. Request a new email.');}
+  const membership=await upstream(env,'/rest/v1/crm_memberships?user_id=eq.'+encodeURIComponent(user.id)+'&select=role',{},input.accessToken);
+  if(!membership?.length)fail(403,'Your owner access is not ready yet. Please contact the setup administrator.');
+  return setSession(json({ok:true}),{access_token:input.accessToken,refresh_token:input.refreshToken,expires_in:3600},url.protocol==='https:');
+ }
  if(url.pathname==='/api/auth/login'&&request.method==='POST'){
   if(!env.AUTH_RATE_LIMITER)fail(503,'Sign-in rate protection must be configured before launch.');
   const limit=await env.AUTH_RATE_LIMITER.limit({key:request.headers.get('cf-connecting-ip')||'unknown'});if(!limit.success)fail(429,'Too many sign-in attempts. Please wait a minute.');
@@ -34,6 +49,10 @@ export async function handle(request,env){const url=new URL(request.url);if(!url
  if(url.pathname==='/api/auth/logout'&&request.method==='POST'){const c=cookies(request);if(c.hh_access)try{await upstream(env,'/auth/v1/logout',{method:'POST'},c.hh_access)}catch{}return setSession(json({ok:true}),{},url.protocol==='https:');}
  identity=await auth(request,env);let response;
  if(url.pathname.startsWith('/api/files/'))response=await filesRoute(request,env,identity,{findRecord,upstream,fail,json});
+ else if(url.pathname==='/api/auth/password'&&request.method==='POST'){
+  const input=await body(request);if(typeof input.password!=='string'||input.password.length<12||input.password.length>256)fail(400,'Use a password of at least 12 characters.');
+  await upstream(env,'/auth/v1/user',{method:'PUT',body:JSON.stringify({password:input.password})},identity.token);response=json({ok:true});
+ }
  else if(url.pathname==='/api/me'&&request.method==='GET')response=json({email:identity.user.email,role:identity.role});
  else if(url.pathname==='/api/records'&&request.method==='GET')response=json(await records(env,identity));
  else if(url.pathname.startsWith('/api/records/')){
