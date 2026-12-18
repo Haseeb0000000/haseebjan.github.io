@@ -43,4 +43,4 @@ h1,h2{letter-spacing:-.035em;line-height:1.12}h3{line-height:1.25}
 @media(max-width:900px){.custom-planner .split{grid-template-columns:1fr;gap:24px}.custom-planner h2 br{display:none}.custom-planner .split>div:first-child>p{max-width:620px;margin-bottom:0}.home-page .custom-planner{padding-block:40px}}
 @media(max-width:480px){.custom-planner .enquiry-form{padding:18px}.enquiry-form .form-grid{gap:14px}.custom-planner h2{font-size:2rem}.enquiry-form .button[type=submit]{width:100%}}
 
-.enquiry-form .catalogue-select-trigger,.enquiry-form .site-date-trigger{background:#fff;border-color:#cbd7d6;border-radius:10px;min-height:48px;padding:10px 13px;font-size:16px}.enquiry-form .site-number-control input[type=number]{border:0;border-radius:0;min-height:48px}.enquiry-form .site-number-control button{background:#f0f4f5}
+.enquiry-form .catalogue-select-trigger,.enquiry-form .date-picker-trigger{background:#fff;border-color:#cbd7d6;border-radius:10px;min-height:48px;padding:10px 13px;font-size:16px}.enquiry-form .site-number-control input[type=number]{border:0;border-radius:0;min-height:48px}.enquiry-form .site-number-control button{background:#f0f4f5}
