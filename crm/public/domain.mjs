@@ -18,6 +18,9 @@ export function validateRecord(type,row){
  const allowed=['enquiries','tasks','quotes','bookings','suppliers'];if(!allowed.includes(type))throw Error('Unknown record type.');
  if(type==='enquiries'){
   if(!String(row.name||'').trim())throw Error('A customer name is required.');
+  if(row.stage==='Lost / postponed'&&!String(row.lostReason||'').trim())throw Error('Record why the lead was lost or postponed.');
+  if(row.durationDays!==undefined&&row.durationDays!==''&&(!Number.isInteger(Number(row.durationDays))||Number(row.durationDays)<1||Number(row.durationDays)>30))throw Error('Trip duration must be between 1 and 30 days.');
+  if(row.childCount!==undefined&&row.childCount!==''&&(!Number.isInteger(Number(row.childCount))||Number(row.childCount)<0||Number(row.childCount)>Number(row.travellers)))throw Error('Check the number of children.');
   if(row.marketingConsent===true&&!String(row.consentSource||'').trim())throw Error('Record how the customer gave marketing consent.');
   if(!stages.includes(row.stage))throw Error('Choose a valid enquiry stage.');
   if(!Number.isInteger(Number(row.travellers))||Number(row.travellers)<1||Number(row.travellers)>100)throw Error('Travellers must be between 1 and 100.');
@@ -35,5 +38,5 @@ export function validateRecord(type,row){
 export function briefing(data){const now=today();return {newEnquiries:data.enquiries.filter(e=>e.stage==='New'),followups:data.tasks.filter(t=>!t.done&&t.due<=now),arrivals:data.bookings.filter(b=>b.start>=now&&b.status!=='Cancelled').sort((a,b)=>a.start.localeCompare(b.start)).slice(0,5),outstanding:data.bookings.reduce((sum,b)=>sum+(b.status==='Cancelled'?0:paymentSummary(data.payments||[],b).balance),0)};}
 export function aiContext(data,enquiryId){
  const selected=data.enquiries.filter(e=>!enquiryId||e.id===enquiryId);
- return {date:today(),enquiries:selected.map(e=>({id:e.id,destination:e.destination,start:e.start,travellers:e.travellers,budget:e.budget,stage:e.stage,notes:e.notes})),tasks:data.tasks.filter(t=>!enquiryId||t.enquiryId===enquiryId).map(t=>({title:t.title,due:t.due,done:t.done})),quotes:data.quotes.filter(q=>!enquiryId||q.enquiryId===enquiryId).map(q=>({title:q.title,status:q.status,items:q.items,total:quoteTotals(q).total})),bookings:data.bookings.filter(b=>!enquiryId||b.enquiryId===enquiryId).map(b=>({start:b.start,status:b.status,total:b.total,paid:b.paid,suppliersConfirmed:b.suppliersConfirmed}))};
+ return {date:today(),enquiries:selected.map(e=>({id:e.id,destination:e.destination,start:e.start,travellers:e.travellers,budget:e.budget,trip:e.trip,durationDays:e.durationDays,travelType:e.travelType,childCount:e.childCount,hotelPreference:e.hotelPreference,interests:e.interests,stage:e.stage,notes:e.notes})),tasks:data.tasks.filter(t=>!enquiryId||t.enquiryId===enquiryId).map(t=>({title:t.title,due:t.due,done:t.done})),quotes:data.quotes.filter(q=>!enquiryId||q.enquiryId===enquiryId).map(q=>({title:q.title,status:q.status,items:q.items,total:quoteTotals(q).total})),bookings:data.bookings.filter(b=>!enquiryId||b.enquiryId===enquiryId).map(b=>({start:b.start,status:b.status,total:b.total,paid:b.paid,suppliersConfirmed:b.suppliersConfirmed}))};
 }
