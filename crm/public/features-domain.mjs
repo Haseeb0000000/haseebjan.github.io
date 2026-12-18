@@ -1,3 +1,4 @@
+import {validateItinerary,itineraryKind} from './sales-domain.mjs';
 export const extraTypes=['payments','operations','documents','interactions','campaigns','templates','settings','activity'];
 export const financeTypes=['payments','settings','campaigns'];
 export const editableBy=(role,type)=>type!=='activity'&&(!financeTypes.includes(type)||role==='owner');
@@ -9,6 +10,7 @@ export function validateExtended(type,r){
  const required=(key,label)=>{if(!String(r[key]||'').trim())throw Error(label+' is required.');};
  if(type==='payments'){required('bookingId','Booking');required('reference','Payment reference');if(!['Customer receipt','Customer refund','Supplier payment'].includes(r.kind))throw Error('Choose a payment type.');if(!['Pending','Verified','Voided'].includes(r.status))throw Error('Choose a payment status.');if(!Number.isFinite(Number(r.amount))||Number(r.amount)<=0)throw Error('Enter a positive payment amount.');required('date','Payment date');if(r.status==='Verified'&&!r.checked)throw Error('Verify this transaction against your bank or payment provider.');}
  if(type==='operations'){required('bookingId','Booking');required('title','Arrangement');if(!['To arrange','Requested','Confirmed','Completed','Issue'].includes(r.status))throw Error('Choose an arrangement status.');if(r.status==='Confirmed'&&!String(r.confirmation||'').trim())throw Error('Add the supplier confirmation reference.');}
+ if(type==='documents'&&r.recordType===itineraryKind)validateItinerary(r);
  if(type==='documents'){required('enquiryId','Customer');required('title','Document title');if(!['Requested','Received','Verified','Expired'].includes(r.status))throw Error('Choose a document status.');}
  if(type==='interactions'){required('enquiryId','Customer');required('body','Conversation note');required('date','Conversation date');}
  if(type==='campaigns'){required('title','Campaign title');required('body','Message draft');if(!['Draft','Approved','Sent manually'].includes(r.status))throw Error('Choose a campaign status.');}
