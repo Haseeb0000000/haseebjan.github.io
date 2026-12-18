@@ -29,7 +29,7 @@
   const minimum=()=>parse(input.min)||new Date(new Date().setHours(12,0,0,0));
   const maximum=()=>parse(input.max);
   const allowed=date=>iso(date)>=iso(minimum())&&(!maximum()||iso(date)<=iso(maximum()));
-  const refresh=()=>{value.textContent=parse(input.value)?format.format(parse(input.value)):'Choose a date';trigger.classList.toggle('has-date',Boolean(input.value));};
+  const refresh=()=>{value.textContent=parse(input.value)?format.format(parse(input.value)):'Select start date';trigger.classList.toggle('has-date',Boolean(input.value));};
   const notify=()=>{refresh();input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));};
   const commit=date=>{input.value=date?iso(date):'';notify();calendar.close();};
   const focused=()=>content.querySelector('[tabindex="0"]')?.focus();
