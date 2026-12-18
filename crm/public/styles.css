@@ -7,3 +7,5 @@
 @media print{body{background:#fff}body>*:not(dialog){display:none!important}dialog:not([open]){display:none}dialog[open]{position:static;display:block!important;max-width:none;width:100%;max-height:none;border:0;box-shadow:none;overflow:visible;padding:0;margin:0}dialog::backdrop{background:none}.no-print{display:none!important}.quote-document{padding:15mm}.quote-document .error{font-weight:bold}.document-total{print-color-adjust:exact}}
 
 .brand-icon{background:transparent url("assets/logo.png") center/contain no-repeat;color:transparent}.brand-icon>span{display:none}
+
+@media(max-width:960px){.topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px)}}

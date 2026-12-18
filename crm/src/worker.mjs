@@ -1,4 +1,4 @@
-import {validateRecord,quoteTotals,aiContext} from '../public/domain.mjs';
+import {validateRecord,quoteTotals,quoteChanged,aiContext} from '../public/domain.mjs';
 const tables=['enquiries','tasks','quotes','bookings','suppliers'];
 const headers={ 'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=()'};
 const csp="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'";
@@ -38,7 +38,7 @@ export async function handle(request,env){const url=new URL(request.url);if(!url
   else if(['POST','PATCH'].includes(request.method)){
    const row=await body(request);delete row.id;delete row.createdAt;delete row.team_id;delete row.role;
    try{validateRecord(type,row)}catch(e){fail(400,e.message)}
-   if(request.method==='PATCH'){if(!id)fail(400,'Choose a record.');await findRecord(env,type,id,identity)}else if(id)fail(400,'Invalid record path.');
+   if(request.method==='PATCH'){if(!id)fail(400,'Choose a record.');const old=await findRecord(env,type,id,identity);if(type==='quotes'&&['Sent','Accepted'].includes(old.status)&&quoteChanged(old,row))fail(409,'Create a new draft revision to preserve the existing quotation.');}else if(id)fail(400,'Invalid record path.');
    if(type==='quotes')await findRecord(env,'enquiries',row.enquiryId,identity);
    if(type==='tasks'&&row.enquiryId)await findRecord(env,'enquiries',row.enquiryId,identity);
    if(type==='bookings'){
