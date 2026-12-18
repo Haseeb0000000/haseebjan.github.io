@@ -44,3 +44,5 @@ h1,h2{letter-spacing:-.035em;line-height:1.12}h3{line-height:1.25}
 @media(max-width:480px){.custom-planner .enquiry-form{padding:18px}.enquiry-form .form-grid{gap:14px}.custom-planner h2{font-size:2rem}.enquiry-form .button[type=submit]{width:100%}}
 
 .enquiry-form .catalogue-select-trigger,.enquiry-form .date-picker-trigger{background:#fff;border-color:#cbd7d6;border-radius:10px;min-height:48px;padding:10px 13px;font-size:16px}.enquiry-form .site-number-control input[type=number]{border:0;border-radius:0;min-height:48px}.enquiry-form .site-number-control button{background:#f0f4f5}
+
+.enquiry-form .date-picker-trigger,.enquiry-form .date-picker-trigger:hover{background:#fff;border-color:#cbd7d6;min-height:48px;margin:0;line-height:1.5;color:#687976}.enquiry-form .date-picker-trigger.has-date{color:var(--forest)}

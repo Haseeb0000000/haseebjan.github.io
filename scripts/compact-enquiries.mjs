@@ -1,5 +1,6 @@
 // Keep the shared enquiry easy to start, with preferences available on demand.
 export function compactEnquiries(body){
+ body=body.replace('Let’s plan<br><em>','Let’s plan<br> <em>');
  return body.replace(/<form class="enquiry-form"[\s\S]*?<\/form>/g,form=>{
   form=form.replace('name="name" autocomplete="name"','name="name" placeholder="Your full name" autocomplete="name"')
    .replace('name="phone" type="tel"','name="phone" placeholder="Your mobile number" type="tel"')
