@@ -56,4 +56,4 @@ Run `npm run check` for syntax, monetary calculations, quote/booking validation,
 
 ## Separate CRM deployment
 
-The crm-publish workflow uses the existing encrypted Holiday Host Cloudflare deployment credential to publish only the dedicated holiday-host-crm Worker in account 0bf515403b6b64b126547a410a94478e. Dashboard connection variables are preserved. The public website deployment is separate. Invitation and recovery links must redirect to the dedicated CRM origin; users set their own password through the CRM. Never enter customer records until actual owner login and access tests pass.
+The crm-publish workflow uses the separate encrypted CLOUDFLARE_CRM_API_TOKEN credential to publish only the dedicated holiday-host-crm Worker in account 0bf515403b6b64b126547a410a94478e. Dashboard connection variables are preserved. The public-site credential has no access to this new Worker, so do not reuse it. The public website deployment is separate. Invitation and recovery links must redirect to the dedicated CRM origin; users set their own password through the CRM. Never enter customer records until actual owner login and access tests pass.
