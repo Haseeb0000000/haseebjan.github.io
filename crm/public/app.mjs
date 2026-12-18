@@ -55,8 +55,8 @@ document.addEventListener('click',async event=>{const target=event.target.closes
  if(target.dataset.edit){openEditor(target.dataset.edit,target.dataset.id);return}
  if(target.dataset.ai){view='assistant';render();$('#assistant-form').elements.action.value=target.dataset.ai;$('#assistant-form').elements.enquiryId.value=target.dataset.id;window.scrollTo(0,0);return}
  const action=target.dataset.action;
- if(action==='retry')return document.addEventListener('click',event=>{if(event.target.closest('[data-action="recover-password"]'))recoverPassword()});
-boot();if(action==='demo'){demo=true;user={email:'Sample workspace'};data=demoData();view='overview';render()}
+ if(action==='retry')return boot();
+ if(action==='demo'){demo=true;user={email:'Sample workspace'};data=demoData();view='overview';render()}
  if(action==='logout'){if(!demo)await api('auth/logout',{method:'POST'});user=null;data=blankWorkspace();login()}
  if(action==='menu'){const sidebar=$('.sidebar'),open=sidebar.classList.toggle('mobile-open');sidebar.inert=!open;target.setAttribute('aria-expanded',String(open))}if(action==='briefing'){view='assistant';render();$('#assistant-form').elements.action.value='briefing';window.scrollTo(0,0)}
  if(action==='close')$('#editor').close();if(action==='new-enquiry')openEditor('enquiries');if(action==='new-task')openEditor('tasks');if(action==='new-supplier')openEditor('suppliers');if(action==='new-quote'){if(!data.enquiries.length)return toast('Add an enquiry first.');openEditor('quotes')}
