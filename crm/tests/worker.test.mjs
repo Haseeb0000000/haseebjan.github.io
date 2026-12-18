@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {handle} from '../src/worker.mjs';
+const env={SUPABASE_URL:'https://test.supabase.co',SUPABASE_PUBLISHABLE_KEY:'public-test-key',DEMO_ENABLED:'false',AI_ENABLED:'false',ASSETS:{fetch:async()=>new Response('asset')}};
+const request=(p,options={})=>new Request('https://crm.example.com/api/'+p,options);
+test('config exposes no secrets and preview is off by default',async()=>{const r=await handle(request('config'),env);const data=await r.json();assert.equal(data.demoEnabled,false);assert.equal(data.aiEnabled,false);assert.equal(data.configured,true);assert.ok(!JSON.stringify(data).includes('public-test-key'))});
+test('anonymous customer records are inaccessible',async()=>{const r=await handle(request('records'),env);assert.equal(r.status,401);assert.equal(r.headers.get('cache-control'),'no-store')});
+test('cross-origin mutation is rejected before database access',async()=>{const r=await handle(request('records/enquiries',{method:'POST',headers:{Origin:'https://evil.example','Content-Type':'application/json'},body:'{}'}),env);assert.equal(r.status,403)});
+test('login fails closed without rate protection',async()=>{const r=await handle(request('auth/login',{method:'POST',headers:{Origin:'https://crm.example.com','Content-Type':'application/json'},body:'{}'}),env);assert.equal(r.status,503)});
+test('oversized login request is rejected',async()=>{const r=await handle(request('auth/login',{method:'POST',headers:{Origin:'https://crm.example.com','Content-Type':'application/json'},body:JSON.stringify({email:'x',password:'x'.repeat(41000)})}),{...env,AUTH_RATE_LIMITER:{limit:async()=>({success:true})}});assert.equal(r.status,413)});
+test('unconfigured backend does not pretend records have been saved',async()=>{const r=await handle(request('records'),{});assert.equal(r.status,503)});
+test('assets get CSP and noindex headers',async()=>{const r=await handle(new Request('https://crm.example.com/'),env);assert.ok(r.headers.get('Content-Security-Policy').includes("connect-src 'self'"));assert.equal(r.headers.get('X-Robots-Tag'),'noindex, nofollow')});

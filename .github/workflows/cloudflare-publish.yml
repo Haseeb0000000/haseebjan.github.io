@@ -25,6 +25,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Check Holiday Host CRM preview
+        run: npm --prefix crm run check
       - run: npm run package
       - run: npm run check
       - name: Validate static deployment
