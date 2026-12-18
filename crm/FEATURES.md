@@ -25,6 +25,6 @@ Enquiry summaries, replies, follow-ups, itinerary outlines, quote reviews, daily
 
 ## Not yet live
 
-The public preview uses disposable sample records, not customer data. Database migration 002-workspace-expansion.sql is prepared but not applied. Owner invitation, live sign-in, access isolation tests and dedicated CRM deployment remain pending. Website lead capture, email/WhatsApp sending, payment collection, scheduled reminders, accounting and live calendar sync require separate integrations. No integrations are represented as connected.
+The public preview uses disposable sample records, not customer data. Database migration 002-workspace-expansion.sql was applied on 18 December 2026. All 14 tables have RLS and no anonymous SELECT grants; the document bucket is private. Owner invitation, live sign-in, access isolation tests and dedicated CRM deployment remain pending. Website lead capture, email/WhatsApp sending, payment collection, scheduled reminders, accounting and live calendar sync require separate integrations. No integrations are represented as connected.
 
 Before customer use: apply both migrations in the dedicated Holiday Host project, test owner/staff/anonymous and cross-team access, verify private storage, sign-in refresh/logout, concurrent payments and backup restoration. File uploads can leave a private orphan object if metadata saving fails; reconcile these during storage maintenance. The workspace currently limits each section to 1,000 records.

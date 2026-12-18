@@ -53,3 +53,7 @@ All output is a draft for human review. There is no automatic WhatsApp/email sen
 ## Validation
 
 Run `npm run check` for syntax, monetary calculations, quote/booking validation, contact-data minimisation, anonymous API denial, same-origin enforcement, body-size bounds and protected configuration. Browser-test desktop and mobile workflows before release. No live database or AI test is possible until the dedicated accounts are connected.
+
+## Separate CRM deployment
+
+The crm-publish workflow uses the existing encrypted Holiday Host Cloudflare deployment credential to publish only the dedicated holiday-host-crm Worker in account 0bf515403b6b64b126547a410a94478e. Dashboard connection variables are preserved. The public website deployment is separate. Invitation and recovery links must redirect to the dedicated CRM origin; users set their own password through the CRM. Never enter customer records until actual owner login and access tests pass.
