@@ -14,3 +14,5 @@ Deploy in this order:
 4. Publish the Worker and frontend, then check the live owner list and mobile invitation form. Never send real invitations during setup without an intended employee email.
 
 55 local automated checks passed, covering restricted tables, view-only writes, existing-session suspension, owner-only invitations, fixed team assignment and owner-account protection. Live database rules and service deployment require the owner's access-change confirmation before publishing.
+
+Live verification completed 19 December 2026: owner list loads through the private invitation service; database staff check returned read_leads=true, edit_leads=false, read_finance=false, change_permissions=false. Suspension returned zero visible leads. All transactional test users were rolled back. The owner form was checked at 390px and 320px without horizontal overflow; dependency validation prevented an invalid invitation. No real employee invitations were sent during setup.
