@@ -1,6 +1,6 @@
 import {extraTypes,validateExtended,paymentSummary,validDate} from './features-domain.mjs';
 export const stages=['New','Contacted','Quote sent','Follow-up','Booked','Lost / postponed'];
-export const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(Number(n)||0);
+export const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(n)||0);
 export const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
 export const quoteChanged=(a,b)=>['enquiryId','title','items','margin','tax','discount','notes','validUntil'].some(k=>JSON.stringify(a[k]??'')!==JSON.stringify(b[k]??''));
 export function quoteTotals(q){

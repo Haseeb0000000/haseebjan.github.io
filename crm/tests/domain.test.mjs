@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {quoteTotals,quoteChanged,validateRecord,aiContext,briefing,today} from '../public/domain.mjs';
+import {money,quoteTotals,quoteChanged,validateRecord,aiContext,briefing,today} from '../public/domain.mjs';
 import {demoData} from '../public/demo.mjs';
 test('quotation uses cost markup, discount then tax in paise',()=>{assert.deepEqual(quoteTotals({items:[{qty:3,rate:100.15}],margin:10,discount:20,tax:5}),{cost:300.45,markup:30.05,discount:20,tax:15.53,total:326.03,estimatedMargin:10.05})});
 test('reject invalid prices, quantities and discounts',()=>{for(const q of [{items:[{qty:0,rate:10}]},{items:[{qty:1,rate:-1}]},{items:[{qty:1,rate:10}],discount:11},{items:[{qty:1,rate:10}],tax:Infinity}])assert.throws(()=>quoteTotals(q))});
@@ -12,3 +12,5 @@ test('quote status changes preserve a version but costing changes need a revisio
 test('verified supplier rates require a value and validity date',()=>{assert.throws(()=>validateRecord('suppliers',{name:'Sample',verified:true}));assert.doesNotThrow(()=>validateRecord('suppliers',{name:'Sample',verified:true,rate:'₹5,000 / room / night',validUntil:'2027-01-31'}))});
 
 test('active trip stages cannot bypass supplier confirmation',()=>{for(const status of ['Confirmed','Travelling','Completed'])assert.throws(()=>validateRecord('bookings',{enquiryId:'e',quoteId:'q',total:100,paid:0,status,suppliersConfirmed:false}),/supplier/);});
+
+test('money displays paise without rounding commercial totals to whole rupees',()=>{assert.match(money(89.99),/89\.99/);assert.match(money(100),/100$/);});

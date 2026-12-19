@@ -24,7 +24,7 @@ Record summaries, daily briefings, quote checks and supplier comparisons are cal
 
 ## Reliability checks
 
-The automated suite covers sales-to-operations links, paise-based quotation maths, duplicate payments/bookings, balances/refunds, consent, access controls, private-file validation, structured AI responses and record pagination. Creation retries reuse a request ID so an interrupted response does not create the same lead twice. A failed CSV batch retains only its remaining rows. A successful save remains successful if the following refresh fails.
+The 67-test automated suite covers sales-to-operations links, paise-based quotation maths, duplicate payments/bookings, balances/refunds, consent, access controls, private-file validation, structured AI responses and record pagination. Creation retries reuse a request ID so an interrupted response does not create the same lead twice. A failed CSV batch retains only its remaining rows. A successful save remains successful if the following refresh fails. A stale editor receives a conflict instead of overwriting another employee’s newer changes. Money displays preserve paise.
 
 All sections load records in pages rather than stopping at 1,000. Large workspaces still load into browser memory; server-side search and lazy list paging are a future scaling improvement.
 
