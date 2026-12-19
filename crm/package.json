@@ -6,7 +6,7 @@
     "prepare": "node scripts/prepare.mjs",
     "dev": "node scripts/prepare.mjs && node scripts/dev.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node scripts/prepare.mjs && node --check public/app.mjs && node --check public/features.mjs && node --check public/sales.mjs && node --check src/worker.mjs && node --check src/files.mjs && node --test tests/*.test.mjs",
+    "check": "node scripts/prepare.mjs && node --check public/app.mjs && node --check public/features.mjs && node --check public/sales.mjs && node --check public/team.mjs && node --check public/access.mjs && node --check src/worker.mjs && node --check src/files.mjs && node --test tests/*.test.mjs",
     "deploy": "wrangler deploy --keep-vars",
     "deploy:check": "wrangler deploy --dry-run"
   },
