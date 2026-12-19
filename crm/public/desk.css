@@ -16,3 +16,6 @@
 /* Keep all four header controls in separate touch targets on narrow phones. */
 .topbar .workspace-search-button{display:inline-flex;align-items:center;justify-content:center;gap:6px}.topbar .workspace-search-button:after{content:none}
 @media(max-width:660px){.topbar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px auto;gap:4px;padding:8px 10px;min-height:60px}.topbar .breadcrumb{min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.topbar .mobile-menu,.topbar .workspace-search-button{width:44px;min-height:44px;padding:0;flex:none}.topbar .workspace-search-button{font-size:0;margin:0}.topbar .workspace-search-button .search-label{display:none}.topbar .workspace-search-button svg{width:20px;height:20px;flex:none}.topbar .primary.small-button{margin:0;min-height:44px;padding:8px 10px;font-size:10px}.topbar .today{display:none}}
+
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:660px){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px;min-height:44px}.cost-line input{font-size:16px}.mobile-nav button{min-height:44px}.lead-selector{width:24px;height:24px;flex:0 0 24px}.day-editor-heading .icon-button{width:44px;min-height:44px}.cost-line{grid-template-columns:minmax(0,1fr) 75px 44px}.cost-line .icon-button{width:44px;min-height:44px}}
