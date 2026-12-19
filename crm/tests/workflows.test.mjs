@@ -14,9 +14,9 @@ function fixture(t,role='owner'){
   if(url.pathname==='/rest/v1/crm_memberships')return json([{user_id:uid,team_id:team,role}]);
   const type=url.pathname.replace('/rest/v1/crm_','');if(!db[type])throw Error('Unexpected upstream '+url.pathname);
   const id=url.searchParams.get('id')?.replace('eq.','');
-  if(options.method==='POST'){db[type].push({...JSON.parse(options.body),id:crypto.randomUUID(),created_at:new Date().toISOString(),updated_at:new Date().toISOString()});return json(null);}
-  if(options.method==='PATCH'){Object.assign(db[type].find(x=>x.id===id),JSON.parse(options.body));return json(null);}
-  return json(db[type].filter(x=>(!id||x.id===id)&&!x.archived));
+  if(options.method==='POST'){db[type].push({...JSON.parse(options.body),id:JSON.parse(options.body).id||crypto.randomUUID(),created_at:new Date().toISOString(),updated_at:new Date().toISOString()});return json(null);}
+  if(options.method==='PATCH'){const expected=url.searchParams.get('updated_at')?.slice(3),row=db[type].find(x=>x.id===id&&(!expected||x.updated_at===expected));if(!row)return json([]);Object.assign(row,JSON.parse(options.body),{updated_at:new Date().toISOString()});return json(options.headers?.Prefer==='return=representation'?[row]:null);}
+  const rows=db[type].filter(x=>(!id||x.id===id)&&!x.archived);const offset=Number(url.searchParams.get('offset')||0),limit=Number(url.searchParams.get('limit')||rows.length);return json(rows.slice(offset,offset+limit));
  });
  async function api(path,method='GET',data){const r=await handle(new Request('https://crm.example.test/api/'+path,{method,headers:{cookie:'hh_access=test-token',Origin:'https://crm.example.test','Content-Type':'application/json'},...(data!==undefined?{body:JSON.stringify(data)}:{})}),env);return {status:r.status,data:await r.json(),headers:r.headers};}
  async function save(type,data,id){const result=await api('records/'+type+(id?'/'+id:''),id?'PATCH':'POST',data);assert.equal(result.status,id?200:201,JSON.stringify(result.data));return id||db[type].at(-1).id;}
@@ -76,3 +76,9 @@ test('verified receipts lock commercial fields and voids require a reason',()=>{
 });
 
 test('invitation sessions verify membership and password setup enforces minimum length',async t=>{const {api}=fixture(t);const r=await api('auth/invite-session','POST',{accessToken:'test-invite',refreshToken:'test-refresh'});assert.equal(r.status,200);assert.match(r.headers.get('set-cookie'),/HttpOnly/);assert.equal((await api('auth/password','POST',{password:'short'})).status,400);assert.equal((await api('auth/password','POST',{password:'sample-long-password'})).status,200);});
+
+ test('record loads paginate beyond 1,000 rows without losing relationships',async t=>{const {api,db}=fixture(t);db.enquiries=Array.from({length:1203},(_,i)=>({id:crypto.randomUUID(),data:{name:'Example '+i,stage:'New',travellers:2}}));const r=await api('records');assert.equal(r.status,200);assert.equal(r.data.enquiries.length,1203);assert.equal(new Set(r.data.enquiries.map(e=>e.id)).size,1203);});
+
+test('retrying the same create request cannot duplicate a saved lead',async t=>{const {api,db}=fixture(t);const row={_requestId:crypto.randomUUID(),name:'Retry example',stage:'New',travellers:2};assert.equal((await api('records/enquiries','POST',row)).status,201);const retry=await api('records/enquiries','POST',row);assert.equal(retry.status,201);assert.equal(retry.data.replayed,true);assert.equal(db.enquiries.length,1);assert.equal(db.enquiries[0].data._requestId,undefined);});
+
+test('a stale editor cannot overwrite a newer saved record',async t=>{const {api,save,db}=fixture(t);const row={name:'Version example',stage:'New',travellers:2};const id=await save('enquiries',row);db.enquiries[0].updated_at='2026-12-19T00:00:02Z';const result=await api('records/enquiries/'+id,'PATCH',{...row,name:'Stale name',updatedAt:'2026-12-19T00:00:01Z'});assert.equal(result.status,409);assert.equal(db.enquiries[0].data.name,'Version example');assert.equal((await api('records/enquiries/'+id,'PATCH',{...row,name:'Current edit',updatedAt:'2026-12-19T00:00:02Z'})).status,200);});
