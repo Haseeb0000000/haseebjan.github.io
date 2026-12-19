@@ -46,5 +46,8 @@ begin
 end $$;
 revoke all on function crm_private.protect_owner_membership() from public,anon,authenticated;
 create trigger protect_owner_access before insert or update on public.crm_memberships for each row execute function crm_private.protect_owner_membership();
+-- Internal invitation service only; browser roles remain read-only on membership.
+grant select,insert,update on public.crm_memberships to service_role;
+grant insert on public.crm_activity to service_role;
 notify pgrst,'reload schema';
 commit;
