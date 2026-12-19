@@ -1,38 +1,41 @@
-# Holiday Host CRM workspace expansion
+# Holiday Host CRM — working features and connections
 
-## Available in the sample workspace
+Last workflow audit: 19 December 2026. Private application: https://holiday-host-crm.holidayhost07.workers.dev/
 
-- Customer 360: enquiry history, contact details, conversation notes, marketing consent and preferences.
-- Sales pipeline: stage changes, priorities, assignments, tags and lost-enquiry reasons.
-- Follow-ups: due dates, completion and on-demand rules that avoid duplicate open tasks.
-- Quotations: costs, margins, discounts, taxes, validity dates, preserved revisions and printable customer copies.
-- Bookings: accepted-quote linkage, supplier confirmation, travel details, rooming and emergency contacts.
-- Payments: verified receipts, refunds, supplier payments, opening balances, duplicate-reference and balance checks. Recording a payment does not collect money.
-- Trip operations: supplier arrangements, assignments, confirmation references, generated checklists and printable sample vouchers.
-- Documents: request/status/expiry checklist. Private attachment routes and storage policies are prepared; uploads stay disabled in the public preview.
-- Suppliers: rates, validity, heating, meal plans, facilities, child policies and cancellation notes.
-- Calendar: follow-ups, arrivals, operations and expiry dates, plus downloadable calendar snapshots.
-- Reports: enquiry sources, conversion, confirmed booking value, verified cash movement and operational checks. Cash movement is not profit.
-- Campaign drafts: consent-based audience preview; no automatic messages.
-- Templates: reusable customer messages and trip information.
-- Activity: sample change history; append-only database audit triggers prepared for live use.
-- Utilities: workspace search, keyboard shortcuts, reviewed CSV import, safe CSV export and record backup download.
-- Settings: business details, follow-up defaults and owner/staff permission information.
+## Daily workflow
 
-## AI tools prepared
+1. Add a lead manually or import a reviewed CSV (up to 50 rows). Filter by source, priority, owner and next step. Duplicate-contact hints retain separate journeys.
+2. Record conversations and travel preferences. Set dated follow-ups or generate recommended tasks on demand. Tasks are not scheduled outbound messages.
+3. Build a day-by-day itinerary from 31 website routes, manually, or with Gemini. Review it before sharing. Ready-to-share changes create a new draft version; copied text and customer PDFs exclude internal notes and include recorded meals/transfers.
+4. Prepare a quotation with costs, markup, discount, tax, validity and customer terms. Customer PDFs show the package total; sent or accepted costing changes become a new draft revision.
+5. Create a pending booking from an accepted quote. Check supplier arrangements before moving to Confirmed, Travelling or Completed.
+6. Record and verify receipts, refunds and supplier payments against actual payment records. The CRM does not collect money. Verified entries cannot be returned to pending; voids require reasons and replacements remain separate.
+7. Arrange rooms, vehicles, pickups and activities. Generate non-duplicate checklists and print confirmation vouchers for confirmed arrangements.
+8. Keep document checklists and private PDF/JPEG/PNG/WebP attachments, up to 8 MB each. Downloads use short-lived signed links; no public bucket. Stored files cannot be overwritten through this UI.
+9. Use the calendar, source/conversion reports, templates, consent-based campaign drafts, search, CSV exports and private record backups.
 
-Enquiry summaries, replies, follow-ups, itinerary outlines, quote reviews, daily briefings, supplier comparisons, packing lists, honest review requests, campaign drafts, translation and message extraction. Live AI requires a server-side API account and spending controls. Outputs are drafts for staff review.
+## Access
 
-## Not yet live
+Owner-only employee management is live. The owner can invite staff, choose none/view/edit access per work area, and suspend access. Staff cannot grant permissions, modify the owner, or access owner-only financial administration. Suspended sessions are rejected on the next request. Read-only staff can inspect their permitted records and customer previews without save controls. Invitation links are private; share each only with its intended employee. Email delivery depends on Supabase email configuration.
 
-The public preview uses disposable sample records, not customer data. Database migration 002-workspace-expansion.sql was applied on 18 December 2026. All 14 tables have RLS and no anonymous SELECT grants; the document bucket is private. Owner invitation, live sign-in, access isolation tests and dedicated CRM deployment remain pending. Website lead capture, email/WhatsApp sending, payment collection, scheduled reminders, accounting and live calendar sync require separate integrations. No integrations are represented as connected.
+## Assistant
 
-Before customer use: apply both migrations in the dedicated Holiday Host project, test owner/staff/anonymous and cross-team access, verify private storage, sign-in refresh/logout, concurrent payments and backup restoration. File uploads can leave a private orphan object if metadata saving fails; reconcile these during storage maintenance. The workspace currently limits each section to 1,000 records.
+Record summaries, daily briefings, quote checks and supplier comparisons are calculated locally and consume no AI allowance. Gemini handles itinerary, reply, follow-up, packing, honest-review-request, campaign, translation, extraction and travel-question drafts. Stored customer names, contact fields, private notes and financial records are excluded from Gemini requests. Enter only non-sensitive travel instructions. Google's free tier may use prompts to improve its products. No paid fallback or automatic retry is used.
 
-## Leads and itinerary studio
+## Reliability checks
 
-The leads desk includes source/search filters, next-response and follow-up queues, assignment (including reviewed multi-lead assignment), qualification completeness, conversation history and duplicate-contact hints. Travel preferences include duration, children, hotel preference and interests. No predictive conversion score is invented.
+The automated suite covers sales-to-operations links, paise-based quotation maths, duplicate payments/bookings, balances/refunds, consent, access controls, private-file validation, structured AI responses and record pagination. Creation retries reuse a request ID so an interrupted response does not create the same lead twice. A failed CSV batch retains only its remaining rows. A successful save remains successful if the following refresh fails.
 
-The itinerary studio uses the existing team-private document records. It supports all website route templates, editable day plans, reordering, stays/meals/transfers, inclusions/exclusions, protected ready-to-share versions, customer preview, copy/print and quotation handoff. Internal notes are excluded from customer output. Template-generated plans are explicitly labelled route templates. Structured AI drafting is implemented and tested with simulated responses, but remains disabled until the business API account is connected.
+All sections load records in pages rather than stopping at 1,000. Large workspaces still load into browser memory; server-side search and lazy list paging are a future scaling improvement.
 
-Owner sign-in was observed working in Chrome on 18 December 2026. Browser save/reload verification is still required after the release.
+Database migration 003-workflow-integrity.sql adds trigger-only checks for payment status changes, supplier confirmation and linked-record archive protection. Six checks passed against the live database in a transaction that was rolled back, leaving no test financial records. Existing RLS and permissions remain in force.
+
+## Connections still needed
+
+- Automatic website enquiries into CRM: not connected. The website currently submits through Formspree; enter or import leads until its intake is connected.
+- Automatic email / WhatsApp sending: not connected. Current flows prepare drafts, copies and manual conversations.
+- Payment collection: not connected. Payments is an accounting record, not a checkout.
+- Scheduled reminders, live two-way calendar sync and accounting-platform sync: not connected. Calendar downloads are snapshots; follow-up rules run when requested.
+- Managed backup restoration and storage-orphan reconciliation: administrative procedures, not buttons in the CRM. Record backups exclude attachments and login credentials.
+
+The public preview is separate and uses disposable sample records. It cannot access live customer data or upload files.

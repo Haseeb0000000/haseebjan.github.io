@@ -10,3 +10,5 @@ test('briefing includes overdue tasks and excludes cancelled payment balances',(
 test('all initial sample records satisfy validation',()=>{const data=demoData();for(const [type,rows]of Object.entries(data))for(const row of rows)assert.doesNotThrow(()=>validateRecord(type,row))});
 test('quote status changes preserve a version but costing changes need a revision',()=>{const q=demoData().quotes[0];assert.equal(quoteChanged(q,{...q,status:'Accepted'}),false);assert.equal(quoteChanged(q,{...q,margin:20}),true)});
 test('verified supplier rates require a value and validity date',()=>{assert.throws(()=>validateRecord('suppliers',{name:'Sample',verified:true}));assert.doesNotThrow(()=>validateRecord('suppliers',{name:'Sample',verified:true,rate:'₹5,000 / room / night',validUntil:'2027-01-31'}))});
+
+test('active trip stages cannot bypass supplier confirmation',()=>{for(const status of ['Confirmed','Travelling','Completed'])assert.throws(()=>validateRecord('bookings',{enquiryId:'e',quoteId:'q',total:100,paid:0,status,suppliersConfirmed:false}),/supplier/);});

@@ -20,3 +20,5 @@ test('source conversion counts confirmed bookings and excludes pending ones',()=
 test('file checks reject disguised HTML and accept a PDF signature',()=>{assert.throws(()=>checkFile(new TextEncoder().encode('<html>bad</html>'),'application/pdf'));assert.equal(checkFile(new TextEncoder().encode('%PDF-1.7\n'),'application/pdf'),'pdf');assert.throws(()=>checkFile(new Uint8Array([1,2,3]),'image/svg+xml'))});
 
 test('latest consent withdrawal excludes a matching customer from campaigns',()=>{const d=blankWorkspace();d.enquiries=[{id:'a',phone:'123',marketingConsent:true,updatedAt:'2026-12-01',trip:'Winter'},{id:'b',phone:'123',marketingConsent:false,updatedAt:'2026-12-18',trip:'Winter'}];assert.equal(eligibleAudience(d,'Winter enquiries').length,0)});
+
+test('verified payments cannot revert to pending and voided payments cannot reactivate',()=>{assert.throws(()=>validatePayment({...receipt,status:'Pending'},[receipt],booking),/Void/);assert.throws(()=>validatePayment({...receipt,status:'Verified'},[{...receipt,status:'Voided'}],booking),/reactivated/);});
