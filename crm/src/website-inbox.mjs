@@ -1,3 +1,4 @@
+import {notifyWebsiteEnquiry} from './mail.mjs';
 import {parseWebsiteEnquiry} from '../public/website-intake.mjs';
 import {canAccess} from '../public/access.mjs';
 const origins=new Set(['https://theholidayhost.in','https://www.theholidayhost.in']);
@@ -25,6 +26,7 @@ export async function websiteIntake(request,env,{body,json}){
   const checked=await verification.json();
   if(checked.success!==true||checked.action!=='website_enquiry'||checked.hostname!==new URL(origin).hostname)return reply({error:'Verification failed'},403);
   const result=await env.WEBSITE_INBOX.prepare('INSERT INTO website_inbox(id,token_hash,payload,received_at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING').bind(input.requestId,tokenHash,JSON.stringify(row),new Date().toISOString()).run();
+  if(result.meta.changes===1)await notifyWebsiteEnquiry(env,input.requestId);
   if(result.meta.changes!==1){const existing=await env.WEBSITE_INBOX.prepare('SELECT id,token_hash FROM website_inbox WHERE id=?').bind(input.requestId).first();if(existing?.token_hash!==tokenHash)return reply({error:'Duplicate request'},409)}
   return reply({ok:true},201);
  }catch{return reply({error:'Intake temporarily unavailable'},503)}
