@@ -16,11 +16,11 @@ function fixture(t,role='owner'){
   const id=url.searchParams.get('id')?.replace('eq.','');
   if(options.method==='POST'){db[type].push({...JSON.parse(options.body),id:JSON.parse(options.body).id||crypto.randomUUID(),created_at:new Date().toISOString(),updated_at:new Date().toISOString()});return json(null);}
   if(options.method==='PATCH'){const expected=url.searchParams.get('updated_at')?.slice(3),row=db[type].find(x=>x.id===id&&(!expected||x.updated_at===expected));if(!row)return json([]);Object.assign(row,JSON.parse(options.body),{updated_at:new Date().toISOString()});return json(options.headers?.Prefer==='return=representation'?[row]:null);}
-  const rows=db[type].filter(x=>(!id||x.id===id)&&!x.archived);const offset=Number(url.searchParams.get('offset')||0),limit=Number(url.searchParams.get('limit')||rows.length);return json(rows.slice(offset,offset+limit));
+  const rows=db[type].filter(x=>(!id||x.id===id)&&(!url.searchParams.has('team_id')||x.team_id===team)&&(!url.searchParams.has('archived')||!x.archived));const offset=Number(url.searchParams.get('offset')||0),limit=Number(url.searchParams.get('limit')||rows.length);return json(rows.slice(offset,offset+limit));
  });
  async function api(path,method='GET',data){const r=await handle(new Request('https://crm.example.test/api/'+path,{method,headers:{cookie:'hh_access=test-token',Origin:'https://crm.example.test','Content-Type':'application/json'},...(data!==undefined?{body:JSON.stringify(data)}:{})}),env);return {status:r.status,data:await r.json(),headers:r.headers};}
  async function save(type,data,id){const result=await api('records/'+type+(id?'/'+id:''),id?'PATCH':'POST',data);assert.equal(result.status,id?200:201,JSON.stringify(result.data));return id||db[type].at(-1).id;}
- return {api,save,db};
+ return {api,save,db,team};
 }
 
 test('sales-to-operations API workflow preserves links, balances and quote versions',async t=>{
@@ -82,3 +82,21 @@ test('invitation sessions verify membership and password setup enforces minimum 
 test('retrying the same create request cannot duplicate a saved lead',async t=>{const {api,db}=fixture(t);const row={_requestId:crypto.randomUUID(),name:'Retry example',stage:'New',travellers:2};assert.equal((await api('records/enquiries','POST',row)).status,201);const retry=await api('records/enquiries','POST',row);assert.equal(retry.status,201);assert.equal(retry.data.replayed,true);assert.equal(db.enquiries.length,1);assert.equal(db.enquiries[0].data._requestId,undefined);});
 
 test('a stale editor cannot overwrite a newer saved record',async t=>{const {api,save,db}=fixture(t);const row={name:'Version example',stage:'New',travellers:2};const id=await save('enquiries',row);db.enquiries[0].updated_at='2026-12-19T00:00:02Z';const result=await api('records/enquiries/'+id,'PATCH',{...row,name:'Stale name',updatedAt:'2026-12-19T00:00:01Z'});assert.equal(result.status,409);assert.equal(db.enquiries[0].data.name,'Version example');assert.equal((await api('records/enquiries/'+id,'PATCH',{...row,name:'Current edit',updatedAt:'2026-12-19T00:00:02Z'})).status,200);});
+
+
+
+test('owner backup includes fresh active and archived rows and an attachment inventory, not credentials',async t=>{
+ const {api,db,team}=fixture(t);
+ const row=(data,archived=false,team_id=team)=>({id:crypto.randomUUID(),team_id,data,archived,created_at:'2026-12-20T00:00:00Z',updated_at:'2026-12-20T00:00:00Z'});
+ db.enquiries.push(row({name:'Active sample'}),row({name:'Archived sample'},true),row({name:'Different team'},false,crypto.randomUUID()));
+ db.documents.push(row({objectPath:team+'/sample.pdf',fileName:'sample.pdf',size:123},true));
+ const result=await api('backup');assert.equal(result.status,200);assert.equal(result.data.schemaVersion,3);
+ assert.equal(result.data.records.enquiries.length,2);assert.equal(result.data.records.enquiries[1].archived,true);
+ assert.equal(result.data.attachments.length,1);assert.equal(result.data.attachments[0].archived,true);
+ assert.equal(result.data.includesFileContents,false);assert.equal(result.data.includesAuthentication,false);
+ assert.equal(result.headers.get('cache-control'),'no-store');
+ assert.ok(!JSON.stringify(result.data).includes('test-token'));
+});
+test('staff cannot download all records or archived records using the owner backup endpoint',async t=>{
+ const {api}=fixture(t,'staff');assert.equal((await api('backup')).status,403);
+});
