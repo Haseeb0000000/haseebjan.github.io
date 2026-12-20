@@ -24,7 +24,7 @@ Record summaries, daily briefings, quote checks and supplier comparisons are cal
 
 ## Reliability checks
 
-The 77-test automated suite covers sales-to-operations links, paise-based quotation maths, duplicate payments/bookings, balances/refunds, consent, access controls, private-file validation, structured AI responses and record pagination. Creation retries reuse a request ID so an interrupted response does not create the same lead twice. A failed CSV batch retains only its remaining rows. A successful save remains successful if the following refresh fails. A stale editor receives a conflict instead of overwriting another employee’s newer changes. Money displays preserve paise.
+The 80-test automated suite covers sales-to-operations links, paise-based quotation maths, duplicate payments/bookings, balances/refunds, consent, access controls, private-file validation, structured AI responses and record pagination. Creation retries reuse a request ID so an interrupted response does not create the same lead twice. A failed CSV batch retains only its remaining rows. A successful save remains successful if the following refresh fails. A stale editor receives a conflict instead of overwriting another employee’s newer changes. Money displays preserve paise.
 
 All sections load records in pages rather than stopping at 1,000. Large workspaces still load into browser memory; server-side search and lazy list paging are a future scaling improvement.
 
@@ -36,7 +36,7 @@ Database migration 003-workflow-integrity.sql adds trigger-only checks for payme
 - Automatic email / WhatsApp sending: not connected. Current flows prepare drafts, copies and manual conversations.
 - Payment collection: not connected. Payments is an accounting record, not a checkout.
 - Scheduled reminders, live two-way calendar sync and accounting-platform sync: not connected. Calendar downloads are snapshots; follow-up rules run when requested.
-- Managed backup restoration and storage-orphan reconciliation: administrative procedures, not buttons in the CRM. Fresh owner-only record backups include archived rows and attachment metadata, but exclude attachment bytes and login credentials. Download active attachments separately; archived attachment recovery requires a storage administrator. See the recovery notes below.
+- Managed backup restoration and storage-orphan reconciliation: administrative procedures, not buttons in the CRM. Record-only exports remain available. The full owner backup also contains referenced active and archived file bytes, SHA-256 checksums and pending website inbox entries, without sign-in credentials. Limited to 100 files / 16 MB file bytes and 500 pending entries. Restoring the data still requires a trusted administrator; no production restore is automated.
 
 The public preview is separate and uses disposable sample records. It cannot access live customer data or upload files.
 
@@ -51,3 +51,7 @@ The public preview is separate and uses disposable sample records. It cannot acc
 ## Website inbox
 
 The production website sends verified enquiries to the CRM inbox via an origin-restricted, rate-limited endpoint with server-side Turnstile validation (exact hostname and action). The inbox is isolated from Supabase and only lead editors on the designated team can read or import it. The inbox ID becomes the lead ID, so retries cannot duplicate the same delivery. Imported payloads are wiped from the queue after the database save is confirmed. Pending entries must be reviewed; Formspree email delivery stays enabled independently, including if verification is unavailable. The current database record export does not contain pending D1 entries. No new paid plan is needed.
+
+## Portable full backup
+
+Settings & access → Download records and files. This produces schema v4 JSON, including the original bytes of every referenced file (base64) and SHA-256 checksums. No partial file export is called successful. The individual record backup remains available. The inbox snapshot excludes Turnstile tokens and secrets. Verify a downloaded file offline with `node crm/scripts/verify-backup.mjs path/to/full-backup.json`. Restore only in an isolated environment after checking team, authentication, references and file mapping; no automatic live restore. Backups are not transactionally point-in-time across the databases. Keep them in encrypted private storage.
