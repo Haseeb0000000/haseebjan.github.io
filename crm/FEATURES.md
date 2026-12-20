@@ -24,7 +24,7 @@ Record summaries, daily briefings, quote checks and supplier comparisons are cal
 
 ## Reliability checks
 
-The 72-test automated suite covers sales-to-operations links, paise-based quotation maths, duplicate payments/bookings, balances/refunds, consent, access controls, private-file validation, structured AI responses and record pagination. Creation retries reuse a request ID so an interrupted response does not create the same lead twice. A failed CSV batch retains only its remaining rows. A successful save remains successful if the following refresh fails. A stale editor receives a conflict instead of overwriting another employee’s newer changes. Money displays preserve paise.
+The 77-test automated suite covers sales-to-operations links, paise-based quotation maths, duplicate payments/bookings, balances/refunds, consent, access controls, private-file validation, structured AI responses and record pagination. Creation retries reuse a request ID so an interrupted response does not create the same lead twice. A failed CSV batch retains only its remaining rows. A successful save remains successful if the following refresh fails. A stale editor receives a conflict instead of overwriting another employee’s newer changes. Money displays preserve paise.
 
 All sections load records in pages rather than stopping at 1,000. Large workspaces still load into browser memory; server-side search and lazy list paging are a future scaling improvement.
 
@@ -32,7 +32,7 @@ Database migration 003-workflow-integrity.sql adds trigger-only checks for payme
 
 ## Connections still needed
 
-- Automatic website enquiries into CRM: not connected. The website still submits through Formspree. In Leads → Import enquiries, paste the complete structured message received by email or WhatsApp; review the populated editor, check matching contacts and save. This runs locally and never grants marketing consent. CSV remains available.
+- Website enquiries: a private Cloudflare D1 inbox receives verified submissions automatically; open Leads → Import enquiries → Open website inbox to review and add them to Leads. Formspree notifications and WhatsApp/email fallback remain, as does manual message import. Review matching contacts before creating a separate trip. Marketing consent is never granted from a website enquiry.
 - Automatic email / WhatsApp sending: not connected. Current flows prepare drafts, copies and manual conversations.
 - Payment collection: not connected. Payments is an accounting record, not a checkout.
 - Scheduled reminders, live two-way calendar sync and accounting-platform sync: not connected. Calendar downloads are snapshots; follow-up rules run when requested.
@@ -47,3 +47,7 @@ The public preview is separate and uses disposable sample records. It cannot acc
 - Use the Documents section to separately download active attachment files. Retain the corresponding attachment inventory. Archived or unreferenced storage objects need administrator handling through the Supabase project. Do not delete apparent orphans without reconciling references and retaining a verified backup.
 - Do not import the JSON as CSV or run a bulk restore against the live project. A trusted administrator must validate the schema, user/team mapping, relational IDs, archive state and file integrity in an isolated restoration environment before any production restore. This export is not a point-in-time backup, and restoration is not automated or tested here.
 - Supabase migration 20261220133258 (`004-restrict-rls-auto-enable.sql`) removed anonymous/authenticated execution of the internal RLS event-trigger function; verified that the event trigger still enables RLS and no CRM tables lack it. No customer data or existing integration settings changed.
+
+## Website inbox
+
+The production website sends verified enquiries to the CRM inbox via an origin-restricted, rate-limited endpoint with server-side Turnstile validation (exact hostname and action). The inbox is isolated from Supabase and only lead editors on the designated team can read or import it. The inbox ID becomes the lead ID, so retries cannot duplicate the same delivery. Imported payloads are wiped from the queue after the database save is confirmed. Pending entries must be reviewed; Formspree email delivery stays enabled independently, including if verification is unavailable. The current database record export does not contain pending D1 entries. No new paid plan is needed.

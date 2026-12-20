@@ -18,7 +18,8 @@
     "DEMO_ENABLED": "false",
     "FILES_ENABLED": "true",
     "AI_PROVIDER": "gemini",
-    "GEMINI_MODEL": "gemini-3.1-flash-lite"
+    "GEMINI_MODEL": "gemini-3.1-flash-lite",
+    "WEBSITE_TEAM_ID": "b7e09326-4e26-4318-bfcf-5f5b759671c9"
   },
   "ratelimits": [
     {
@@ -39,5 +40,12 @@
     }
   ],
   "account_id": "0bf515403b6b64b126547a410a94478e",
-  "workers_dev": true
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "WEBSITE_INBOX",
+      "database_name": "holiday-host-website-inbox",
+      "database_id": "9d1a3f33-ba16-43a0-817d-d87edba08aa7"
+    }
+  ]
 }

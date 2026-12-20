@@ -12,7 +12,7 @@ function fixture(t,role='owner'){
   if(url.pathname==='/auth/v1/token')return json({access_token:'test-access',refresh_token:'test-refresh',expires_in:3600,user:{id:uid}});
   if(url.pathname==='/auth/v1/logout')return json({});
   if(url.pathname==='/rest/v1/crm_memberships')return json([{user_id:uid,team_id:team,role}]);
-  const type=url.pathname.replace('/rest/v1/crm_','');if(!db[type])throw Error('Unexpected upstream '+url.pathname);
+  const type=url.pathname.replace('/rest/v1/crm_','');if(type==='activity'&&url.searchParams.get('select')?.includes('created_by'))return new Response(JSON.stringify({error:'Unknown column'}),{status:400});if(!db[type])throw Error('Unexpected upstream '+url.pathname);
   const id=url.searchParams.get('id')?.replace('eq.','');
   if(options.method==='POST'){db[type].push({...JSON.parse(options.body),id:JSON.parse(options.body).id||crypto.randomUUID(),created_at:new Date().toISOString(),updated_at:new Date().toISOString()});return json(null);}
   if(options.method==='PATCH'){const expected=url.searchParams.get('updated_at')?.slice(3),row=db[type].find(x=>x.id===id&&(!expected||x.updated_at===expected));if(!row)return json([]);Object.assign(row,JSON.parse(options.body),{updated_at:new Date().toISOString()});return json(options.headers?.Prefer==='return=representation'?[row]:null);}
