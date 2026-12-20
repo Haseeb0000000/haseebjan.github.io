@@ -24,6 +24,14 @@ async function readRows(env,type,identity,query='archived=eq.false&select=id,dat
  }
 }
 async function records(env,identity){const results=await Promise.all(tables.map(async type=>{if(!(type==='documents'?(canAccess(identity,'documents')||canAccess(identity,'itineraries')):canAccess(identity,moduleFor(type))))return [type,[]];const rows=await readRows(env,type,identity);return [type,rows.map(r=>({...r.data,id:r.id,createdAt:r.created_at,updatedAt:r.updated_at}))]}));return Object.fromEntries(results);}
+// Owner-only record snapshot, including archived rows. No auth credentials or file bytes.
+async function recordBackup(env,identity){
+ if(identity.role!=='owner')fail(403,'Only the owner can download a workspace backup.');
+ const entries=await Promise.all(tables.map(async type=>[type,await readRows(env,type,identity,'team_id=eq.'+encodeURIComponent(identity.team_id)+'&select=id,data,archived,created_by,created_at,updated_at')]));
+ const records=Object.fromEntries(entries);
+ const attachments=records.documents.filter(r=>r.data?.objectPath).map(r=>({documentId:r.id,archived:r.archived,objectPath:r.data.objectPath,fileName:r.data.fileName,mediaType:r.data.mediaType,size:r.data.size}));
+ return {schemaVersion:3,exportedAt:new Date().toISOString(),includesArchived:true,includesFileContents:false,includesAuthentication:false,records,attachments};
+}
 async function findRecord(env,type,id,identity){if(!(type==='documents'?(canAccess(identity,'documents')||canAccess(identity,'itineraries')):canAccess(identity,moduleFor(type))))fail(403,'You do not have access to this work area.');if(!/^[0-9a-f-]{36}$/i.test(id))fail(400,'Invalid record reference.');const rows=await upstream(env,`/rest/v1/crm_${type}?id=eq.${id}&archived=eq.false&select=id,data`,{},identity.token);if(!rows?.length)fail(404,'Record not found.');const row={...rows[0].data,id:rows[0].id};if(!canAccess(identity,moduleFor(type,row)))fail(403,'You do not have access to this record.');return row;}
 const actions={summary:'Summarise the selected enquiry, missing details and next steps.',reply:'Draft a brief, warm first reply asking only the necessary missing questions.',followup:'Draft a polite, specific follow-up. Do not invent previous contact or availability.',itinerary:'Draft an itinerary outline using the approved trip context provided. If route details are missing, ask for them. Do not invent hotel names, inclusions, travel times or confirmed access.', 'quote-review':'Identify missing details and inconsistencies in the quotation. Use the supplied calculated totals; never change or recalculate commercial commitments.',briefing:'Prepare a concise daily briefing from the records. Mention record IDs for actionable items.',ask:'Answer the question using only the workspace records. If the answer is missing, say so.'};
 Object.assign(actions,{'hotel-compare':'Compare only the recorded supplier properties, rates, validity dates and facilities. Clearly flag expired or unverified rates. Never claim live availability.','packing':'Draft a practical seasonal packing checklist. Do not claim live weather or access information.','review-request':'Draft a neutral request for honest feedback. Never suggest a positive rating, incentive, invented review or filtering out unhappy guests.',campaign:'Draft a concise message for the stated opted-in audience. Do not claim it was sent or invent an offer.',translate:'Translate the supplied draft into the requested language without changing prices, dates, inclusions or terms. Ask for a target language if missing.',extract:'Extract the travel requirements from the supplied message as a clearly labelled draft. Identify missing or ambiguous fields. Do not save or update records.'});
@@ -72,6 +80,7 @@ export async function handle(request,env){const url=new URL(request.url);if(!url
   await upstream(env,'/auth/v1/user',{method:'PUT',body:JSON.stringify({password:input.password})},identity.token);response=json({ok:true});
  }
  else if(url.pathname==='/api/me'&&request.method==='GET')response=json({email:identity.user.email,role:identity.role,active:identity.active!==false,permissions:identity.permissions??null});
+ else if(url.pathname==='/api/backup'&&request.method==='GET')response=json(await recordBackup(env,identity));
  else if(url.pathname==='/api/records'&&request.method==='GET')response=json(await records(env,identity));
  else if(url.pathname.startsWith('/api/records/')){
   const [, , ,type,id]=url.pathname.split('/');if(!tables.includes(type))fail(404,'Unknown record type.');if(!editableBy(identity.role,type)||!(type==='documents'?(canAccess(identity,'documents',true)||canAccess(identity,'itineraries',true)):canAccess(identity,moduleFor(type),true)))fail(403,'Owner access is required, or this record is read-only.');if(type==='payments'&&request.method==='DELETE')fail(400,'Void a payment with a reason instead of archiving it.');
@@ -131,3 +140,4 @@ export async function handle(request,env){const url=new URL(request.url);if(!url
  }catch(error){return json({error:error instanceof HttpError?error.message:'The request could not be completed. Please try again.'},error instanceof HttpError?error.status:500)}
 }
 export default {fetch:handle};
+
