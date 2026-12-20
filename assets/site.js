@@ -118,6 +118,16 @@ const datePlanner=document.querySelector('#date-planner');
 if(datePlanner&&['Kashmir','Ladakh','Jammu'].includes(parameters.get('region')))datePlanner.elements.region.value=parameters.get('region');
 const config=window.HOLIDAY_HOST_CONTACT;
 let cataloguePromise;
+const intakeAllowed=['https://theholidayhost.in','https://www.theholidayhost.in'].includes(location.origin)&&config?.turnstileSitekey&&config?.websiteIntake;
+let turnstileReady;
+function loadEnquiryVerification(){
+ if(!intakeAllowed)return Promise.resolve(null);
+ return turnstileReady??=new Promise(resolve=>{
+  const script=document.createElement('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;
+  script.onload=()=>resolve(window.turnstile||null);script.onerror=()=>resolve(null);document.head.append(script);
+ });
+}
+
 function catalogue(){return cataloguePromise??=fetch('assets/catalogue.json').then(response=>{if(!response.ok)throw Error('Catalogue unavailable');return response.json();});}
 document.querySelectorAll('[data-enquiry]').forEach(form=>{
   if(!config?.whatsapp||!config?.email)return;
@@ -133,7 +143,11 @@ document.querySelectorAll('[data-enquiry]').forEach(form=>{
   field('trip').addEventListener('change',async()=>{try{const selected=(await catalogue()).find(t=>t.slug===field('trip').value);if(selected)field('destination').value=selected.region.includes('&')?'Combined journey':selected.region;document.dispatchEvent(new Event('holiday:controls-updated'));}catch{ /* Keep manual destination selection usable if catalogue cannot load. */ }});
   const submitButton=form.querySelector('button[type="submit"]');
   const deliveryStatus=document.createElement('p');deliveryStatus.className='small muted';deliveryStatus.setAttribute('role','status');deliveryStatus.setAttribute('aria-live','polite');submitButton.before(deliveryStatus);
-  let sending=false;
+  let sending=false,verificationToken='',widgetId=null,requestId='',previousSummary='';
+  if(intakeAllowed){
+    const slot=document.createElement('div');submitButton.before(slot);
+    loadEnquiryVerification().then(turnstile=>{if(!turnstile)return;try{widgetId=turnstile.render(slot,{sitekey:config.turnstileSitekey,action:'website_enquiry',appearance:'interaction-only',size:'compact','response-field':false,callback:token=>{verificationToken=token},'expired-callback':()=>{verificationToken=''},'error-callback':()=>{verificationToken=''}})}catch{/* Formspree continues if verification is unavailable. */}});
+  }
   const hideResult=()=>{if(sending)return;result.hidden=true;deliveryStatus.textContent='';submitButton.disabled=false;submitButton.textContent='Send trip enquiry →';};
   form.addEventListener('input',hideResult);form.addEventListener('change',hideResult);
   form.addEventListener('submit',async event=>{
@@ -147,10 +161,21 @@ document.querySelectorAll('[data-enquiry]').forEach(form=>{
     sending=true;submitButton.disabled=true;submitButton.textContent='Sending…';deliveryStatus.textContent='Sending your trip enquiry…';form.setAttribute('aria-busy','true');
     const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);
     try{
-      if(!/^https:\/\/formspree\.io\/f\/[a-zA-Z0-9]+$/.test(config.formEndpoint||''))throw Error('Delivery unavailable');
-      const payload=new FormData(form);payload.set('journey',field('trip').selectedOptions[0].textContent);payload.set('message',summary);payload.set('_subject','Trip enquiry — '+field('destination').value);payload.set('page',location.origin+location.pathname);
-      const response=await fetch(config.formEndpoint,{method:'POST',body:payload,headers:{Accept:'application/json'},signal:controller.signal});
-      const data=await response.json().catch(()=>null);if(!response.ok||!data?.ok)throw Error('Delivery failed');
+      if(previousSummary!==summary||!requestId){requestId=crypto.randomUUID();previousSummary=summary;}
+      const sendFormspree=async()=>{
+        if(!/^https:\/\/formspree\.io\/f\/[a-zA-Z0-9]+$/.test(config.formEndpoint||''))return false;
+        const payload=new FormData(form);payload.delete('cf-turnstile-response');payload.set('journey',field('trip').selectedOptions[0].textContent);payload.set('message',summary);payload.set('_subject','Trip enquiry — '+field('destination').value);payload.set('page',location.origin+location.pathname);
+        const response=await fetch(config.formEndpoint,{method:'POST',body:payload,headers:{Accept:'application/json'},signal:controller.signal});
+        const data=await response.json().catch(()=>null);return response.ok&&data?.ok===true;
+      };
+      // Preserve existing email notifications and fallback. The protected CRM inbox is independent.
+      const sendInbox=async()=>{
+        if(!intakeAllowed||!verificationToken||!field('consent')?.checked)return false;
+        const response=await fetch(config.websiteIntake,{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId,token:verificationToken,message:summary,contactConsent:true}),signal:controller.signal});
+        const data=await response.json().catch(()=>null);return response.ok&&data?.ok===true;
+      };
+      const [emailSent,inboxSent]=await Promise.all([sendFormspree().catch(()=>false),sendInbox().catch(()=>false)]);
+      if(!emailSent&&!inboxSent)throw Error('Delivery failed');
       deliveryStatus.textContent='Thank you — your enquiry has been sent. Our team will contact you to discuss your trip.';
       result.querySelector('h3').textContent='Your next journey starts here.';
       result.querySelector('h3 + p').textContent='Your enquiry is with our team. You can also chat with us on WhatsApp.';
@@ -160,7 +185,7 @@ document.querySelectorAll('[data-enquiry]').forEach(form=>{
       result.querySelector('h3').textContent='Contact our team directly.';
       result.querySelector('h3 + p').textContent='Choose WhatsApp or email to send your prepared enquiry.';
       submitButton.disabled=false;submitButton.textContent='Try sending again →';
-    }finally{clearTimeout(timeout);sending=false;form.removeAttribute('aria-busy');result.hidden=false;result.focus();}
+    }finally{clearTimeout(timeout);verificationToken='';if(widgetId!==null)try{window.turnstile.reset(widgetId)}catch{}sending=false;form.removeAttribute('aria-busy');result.hidden=false;result.focus();}
   });
   result.querySelector('.copy-enquiry').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(summary);result.querySelector('.copy-status').textContent='Trip details copied.';}catch{result.querySelector('.copy-status').textContent='Please select the trip details to copy them.';}});
   result.querySelector('.edit-enquiry').addEventListener('click',()=>{hideResult();field('name').focus();});
@@ -239,3 +264,4 @@ document.addEventListener('holiday:controls-updated',syncPublicSelects);
  copy?.addEventListener('click',async()=>{const code=dialog.querySelector('[data-winter-code]').textContent;try{await navigator.clipboard.writeText(code);copy.textContent='Copied ✓';dialog.querySelector('[data-winter-copy-status]').textContent='Winter code copied.';}catch{dialog.querySelector('[data-winter-copy-status]').textContent='Your code is '+code;}});
  if(dialog.dataset.autoPromo==='true')setTimeout(()=>{if(document.hidden||dismissed()||document.activeElement?.closest('input,textarea,select,form'))return;open();},12000);
 })();
+

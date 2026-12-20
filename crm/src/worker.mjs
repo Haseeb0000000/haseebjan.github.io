@@ -1,3 +1,4 @@
+import {websiteIntake,websiteInbox} from './website-inbox.mjs';
 import {canAccess,moduleFor} from '../public/access.mjs';
 import {aiSettings,geminiTripContext,generateDraft} from './ai.mjs';
 import {itineraryKind,itinerarySchema,validateItinerary,itineraryRevision} from '../public/sales-domain.mjs';
@@ -27,7 +28,7 @@ async function records(env,identity){const results=await Promise.all(tables.map(
 // Owner-only record snapshot, including archived rows. No auth credentials or file bytes.
 async function recordBackup(env,identity){
  if(identity.role!=='owner')fail(403,'Only the owner can download a workspace backup.');
- const entries=await Promise.all(tables.map(async type=>[type,await readRows(env,type,identity,'team_id=eq.'+encodeURIComponent(identity.team_id)+'&select=id,data,archived,created_by,created_at,updated_at')]));
+ const entries=await Promise.all(tables.map(async type=>[type,await readRows(env,type,identity,'team_id=eq.'+encodeURIComponent(identity.team_id)+'&select=id,data,archived,created_at,updated_at'+(type==='activity'?'':',created_by'))]));
  const records=Object.fromEntries(entries);
  const attachments=records.documents.filter(r=>r.data?.objectPath).map(r=>({documentId:r.id,archived:r.archived,objectPath:r.data.objectPath,fileName:r.data.fileName,mediaType:r.data.mediaType,size:r.data.size}));
  return {schemaVersion:3,exportedAt:new Date().toISOString(),includesArchived:true,includesFileContents:false,includesAuthentication:false,records,attachments};
@@ -35,7 +36,7 @@ async function recordBackup(env,identity){
 async function findRecord(env,type,id,identity){if(!(type==='documents'?(canAccess(identity,'documents')||canAccess(identity,'itineraries')):canAccess(identity,moduleFor(type))))fail(403,'You do not have access to this work area.');if(!/^[0-9a-f-]{36}$/i.test(id))fail(400,'Invalid record reference.');const rows=await upstream(env,`/rest/v1/crm_${type}?id=eq.${id}&archived=eq.false&select=id,data`,{},identity.token);if(!rows?.length)fail(404,'Record not found.');const row={...rows[0].data,id:rows[0].id};if(!canAccess(identity,moduleFor(type,row)))fail(403,'You do not have access to this record.');return row;}
 const actions={summary:'Summarise the selected enquiry, missing details and next steps.',reply:'Draft a brief, warm first reply asking only the necessary missing questions.',followup:'Draft a polite, specific follow-up. Do not invent previous contact or availability.',itinerary:'Draft an itinerary outline using the approved trip context provided. If route details are missing, ask for them. Do not invent hotel names, inclusions, travel times or confirmed access.', 'quote-review':'Identify missing details and inconsistencies in the quotation. Use the supplied calculated totals; never change or recalculate commercial commitments.',briefing:'Prepare a concise daily briefing from the records. Mention record IDs for actionable items.',ask:'Answer the question using only the workspace records. If the answer is missing, say so.'};
 Object.assign(actions,{'hotel-compare':'Compare only the recorded supplier properties, rates, validity dates and facilities. Clearly flag expired or unverified rates. Never claim live availability.','packing':'Draft a practical seasonal packing checklist. Do not claim live weather or access information.','review-request':'Draft a neutral request for honest feedback. Never suggest a positive rating, incentive, invented review or filtering out unhappy guests.',campaign:'Draft a concise message for the stated opted-in audience. Do not claim it was sent or invent an offer.',translate:'Translate the supplied draft into the requested language without changing prices, dates, inclusions or terms. Ask for a target language if missing.',extract:'Extract the travel requirements from the supplied message as a clearly labelled draft. Identify missing or ambiguous fields. Do not save or update records.'});
-export async function handle(request,env){const url=new URL(request.url);if(!url.pathname.startsWith('/api/')){const response=await env.ASSETS.fetch(request);const h=new Headers(response.headers);Object.entries(headers).forEach(([k,v])=>h.set(k,v));h.set('Content-Security-Policy',csp);h.set('X-Robots-Tag','noindex, nofollow');return new Response(response.body,{status:response.status,headers:h})}
+export async function handle(request,env){const url=new URL(request.url);if(url.pathname==='/api/website-intake')return websiteIntake(request,env,{body,json});if(!url.pathname.startsWith('/api/')){const response=await env.ASSETS.fetch(request);const h=new Headers(response.headers);Object.entries(headers).forEach(([k,v])=>h.set(k,v));h.set('Content-Security-Policy',csp);h.set('X-Robots-Tag','noindex, nofollow');return new Response(response.body,{status:response.status,headers:h})}
  let identity;try{
  if(!['GET','POST','PATCH','DELETE'].includes(request.method))fail(405,'Method not allowed.');
  if(request.method!=='GET'&&request.headers.get('origin')!==url.origin)fail(403,'This request must come from your CRM.');
@@ -80,6 +81,7 @@ export async function handle(request,env){const url=new URL(request.url);if(!url
   await upstream(env,'/auth/v1/user',{method:'PUT',body:JSON.stringify({password:input.password})},identity.token);response=json({ok:true});
  }
  else if(url.pathname==='/api/me'&&request.method==='GET')response=json({email:identity.user.email,role:identity.role,active:identity.active!==false,permissions:identity.permissions??null});
+ else if(url.pathname==='/api/website-inbox'||url.pathname.startsWith('/api/website-inbox/'))response=await websiteInbox(request,env,identity,{json,fail,upstream});
  else if(url.pathname==='/api/backup'&&request.method==='GET')response=json(await recordBackup(env,identity));
  else if(url.pathname==='/api/records'&&request.method==='GET')response=json(await records(env,identity));
  else if(url.pathname.startsWith('/api/records/')){
