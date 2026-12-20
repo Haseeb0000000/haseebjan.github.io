@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import {handle} from '../src/worker.mjs';
 import {blankWorkspace,validatePayment,validDate} from '../public/features-domain.mjs';
 
-function fixture(t,role='owner'){
+function fixture(t,role='owner',file=null){
  const db=blankWorkspace(),team=crypto.randomUUID(),uid=crypto.randomUUID();
- const env={SUPABASE_URL:'https://test.supabase.co',SUPABASE_PUBLISHABLE_KEY:'publishable-test',AUTH_RATE_LIMITER:{limit:async()=>({success:true})},AI_ENABLED:'false',FILES_ENABLED:'false'};
+ const env={SUPABASE_URL:'https://test.supabase.co',SUPABASE_PUBLISHABLE_KEY:'publishable-test',AUTH_RATE_LIMITER:{limit:async()=>({success:true})},AI_ENABLED:'false',FILES_ENABLED:file?'true':'false'};
  t.mock.method(globalThis,'fetch',async(input,options={})=>{
   const url=new URL(input),json=value=>new Response(JSON.stringify(value));
+  if(url.pathname.startsWith('/storage/v1/object/authenticated/'))return file?new Response(file):new Response(null,{status:404});
   if(url.pathname==='/auth/v1/user')return json({id:uid,email:'owner@example.test'});
   if(url.pathname==='/auth/v1/token')return json({access_token:'test-access',refresh_token:'test-refresh',expires_in:3600,user:{id:uid}});
   if(url.pathname==='/auth/v1/logout')return json({});
@@ -100,3 +101,16 @@ test('owner backup includes fresh active and archived rows and an attachment inv
 test('staff cannot download all records or archived records using the owner backup endpoint',async t=>{
  const {api}=fixture(t,'staff');assert.equal((await api('backup')).status,403);
 });
+
+
+test('full owner backup preserves archived file bytes and verifies their digest',async t=>{
+ const bytes=new TextEncoder().encode('%PDF-1.7\nfictional');const {api,db,team}=fixture(t,'owner',bytes);
+ db.documents.push({id:crypto.randomUUID(),team_id:team,archived:true,data:{objectPath:team+'/sample.pdf',fileName:'sample.pdf',mediaType:'application/pdf',size:bytes.length}});
+ const result=await api('backup/full');assert.equal(result.status,200);assert.equal(result.data.schemaVersion,4);assert.equal(result.data.includesFileContents,true);assert.deepEqual(Buffer.from(result.data.attachments[0].contentBase64,'base64'),Buffer.from(bytes));assert.match(result.data.attachments[0].sha256,/^[a-f0-9]{64}$/);
+});
+test('full backup fails closed rather than silently omitting a missing file',async t=>{
+ const {api,db,team}=fixture(t,'owner',new TextEncoder().encode('%PDF-bad'));
+ db.documents.push({id:crypto.randomUUID(),team_id:team,data:{objectPath:team+'/sample.pdf',fileName:'sample.pdf',mediaType:'application/pdf',size:500}});
+ assert.equal((await api('backup/full')).status,409);
+});
+test('staff cannot access the full backup route even with file access',async t=>{const {api}=fixture(t,'staff');assert.equal((await api('backup/full')).status,403)});

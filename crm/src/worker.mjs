@@ -3,7 +3,7 @@ import {canAccess,moduleFor} from '../public/access.mjs';
 import {aiSettings,geminiTripContext,generateDraft} from './ai.mjs';
 import {itineraryKind,itinerarySchema,validateItinerary,itineraryRevision} from '../public/sales-domain.mjs';
 import {extraTypes,editableBy,validatePayment} from '../public/features-domain.mjs';
-import {filesRoute} from './files.mjs';
+import {filesRoute,boundedFile,checkFile} from './files.mjs';
 import {validateRecord,quoteTotals,quoteChanged,aiContext} from '../public/domain.mjs';
 const tables=['enquiries','tasks','quotes','bookings','suppliers',...extraTypes];
 const headers={ 'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=()'};
@@ -32,6 +32,34 @@ async function recordBackup(env,identity){
  const records=Object.fromEntries(entries);
  const attachments=records.documents.filter(r=>r.data?.objectPath).map(r=>({documentId:r.id,archived:r.archived,objectPath:r.data.objectPath,fileName:r.data.fileName,mediaType:r.data.mediaType,size:r.data.size}));
  return {schemaVersion:3,exportedAt:new Date().toISOString(),includesArchived:true,includesFileContents:false,includesAuthentication:false,records,attachments};
+}
+// Portable record + file backup. The normal owner JWT and Storage RLS still apply.
+async function fullBackup(env,identity){
+ const snapshot=await recordBackup(env,identity);
+ if(snapshot.attachments.length>100||snapshot.attachments.some(a=>!Number.isSafeInteger(a.size)||a.size<1||a.size>8*1024*1024)||snapshot.attachments.reduce((n,a)=>n+a.size,0)>16*1024*1024)fail(413,'This workspace exceeds the portable backup limit (100 files, 16 MB total). Download record backup and files separately.');
+ if(new TextEncoder().encode(JSON.stringify(snapshot)).byteLength>8*1024*1024)fail(413,'The record snapshot is too large for a portable backup.');
+ const bucket=env.CRM_DOCUMENT_BUCKET||'crm-documents';
+ if(snapshot.attachments.length&&env.FILES_ENABLED!=='true')fail(503,'Private storage is not connected.');
+ for(const a of snapshot.attachments){
+  const parts=String(a.objectPath).split('/');
+  if(parts.length!==2||parts[0]!==identity.team_id||!/^[-a-zA-Z0-9]+\.(pdf|jpg|png|webp)$/.test(parts[1]))fail(409,'An attachment has an invalid storage reference.');
+  const response=await fetch(env.SUPABASE_URL+'/storage/v1/object/authenticated/'+encodeURIComponent(bucket)+'/'+parts.map(encodeURIComponent).join('/'),{headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+identity.token},signal:AbortSignal.timeout(30000)});
+  if(!response.ok)fail(502,'One or more attachments could not be read. No partial backup was produced.');
+  let bytes;try{bytes=await boundedFile(response);checkFile(bytes,a.mediaType)}catch{fail(502,'An attachment could not be validated. No partial backup was produced.')}
+  if(bytes.byteLength!==a.size)fail(409,'An attachment size changed. No partial backup was produced.');
+  // Every non-final chunk is divisible by 3, so concatenation is valid base64.
+  const encoded=[];for(let i=0;i<bytes.length;i+=24576)encoded.push(btoa(String.fromCharCode(...bytes.subarray(i,i+24576))));
+  a.contentBase64=encoded.join('');
+  a.sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ }
+ // Pending website messages are not yet represented by Supabase leads.
+ if(identity.team_id===env.WEBSITE_TEAM_ID){
+  if(!env.WEBSITE_INBOX)fail(503,'Website inbox is unavailable; retry the full backup.');
+  const pending=await env.WEBSITE_INBOX.prepare('SELECT id,payload,received_at FROM website_inbox WHERE imported_at IS NULL ORDER BY received_at,id LIMIT 501').all();
+  if(pending.results.length>500)fail(413,'Review pending website enquiries before taking the full backup.');
+  snapshot.pendingWebsiteEnquiries=pending.results.map(r=>({id:r.id,receivedAt:r.received_at,lead:JSON.parse(r.payload)}));
+ }
+ return {...snapshot,schemaVersion:4,includesFileContents:true};
 }
 async function findRecord(env,type,id,identity){if(!(type==='documents'?(canAccess(identity,'documents')||canAccess(identity,'itineraries')):canAccess(identity,moduleFor(type))))fail(403,'You do not have access to this work area.');if(!/^[0-9a-f-]{36}$/i.test(id))fail(400,'Invalid record reference.');const rows=await upstream(env,`/rest/v1/crm_${type}?id=eq.${id}&archived=eq.false&select=id,data`,{},identity.token);if(!rows?.length)fail(404,'Record not found.');const row={...rows[0].data,id:rows[0].id};if(!canAccess(identity,moduleFor(type,row)))fail(403,'You do not have access to this record.');return row;}
 const actions={summary:'Summarise the selected enquiry, missing details and next steps.',reply:'Draft a brief, warm first reply asking only the necessary missing questions.',followup:'Draft a polite, specific follow-up. Do not invent previous contact or availability.',itinerary:'Draft an itinerary outline using the approved trip context provided. If route details are missing, ask for them. Do not invent hotel names, inclusions, travel times or confirmed access.', 'quote-review':'Identify missing details and inconsistencies in the quotation. Use the supplied calculated totals; never change or recalculate commercial commitments.',briefing:'Prepare a concise daily briefing from the records. Mention record IDs for actionable items.',ask:'Answer the question using only the workspace records. If the answer is missing, say so.'};
@@ -82,6 +110,7 @@ export async function handle(request,env){const url=new URL(request.url);if(url.
  }
  else if(url.pathname==='/api/me'&&request.method==='GET')response=json({email:identity.user.email,role:identity.role,active:identity.active!==false,permissions:identity.permissions??null});
  else if(url.pathname==='/api/website-inbox'||url.pathname.startsWith('/api/website-inbox/'))response=await websiteInbox(request,env,identity,{json,fail,upstream});
+ else if(url.pathname==='/api/backup/full'&&request.method==='GET')response=json(await fullBackup(env,identity));
  else if(url.pathname==='/api/backup'&&request.method==='GET')response=json(await recordBackup(env,identity));
  else if(url.pathname==='/api/records'&&request.method==='GET')response=json(await records(env,identity));
  else if(url.pathname.startsWith('/api/records/')){

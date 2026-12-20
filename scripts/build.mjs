@@ -96,7 +96,7 @@ servicePages({page,head,img,button,cards,trips,esc,wa});
 const excluded=['admin.html','404.html','services.html','single.html','kashmir-escape.html','kashmir-slow.html','privacy.html','terms.html','cancellation.html'];
 out('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.filter(p=>!excluded.includes(p)).map(p=>`<url><loc>${config.url}/${p==='index.html'?'':p}</loc></url>`).join('')}</urlset>\n`);
 out('robots.txt',`User-agent: *\nAllow: /\nSitemap: ${config.url}/sitemap.xml\n`);
-out('assets/contact-config.js',`window.HOLIDAY_HOST_CONTACT=${JSON.stringify({email:config.email,whatsapp:config.whatsapp,pricingNote:config.pricingNote,formEndpoint:config.formEndpoint})};\n`);
+out('assets/contact-config.js',`window.HOLIDAY_HOST_CONTACT=${JSON.stringify({email:config.email,whatsapp:config.whatsapp,pricingNote:config.pricingNote,formEndpoint:config.formEndpoint,websiteIntake:config.websiteIntake,turnstileSitekey:config.turnstileSitekey})};\n`);
 out('assets/catalogue.json',JSON.stringify(trips.map(t=>({slug:t.slug,name:t.name,region:t.region,days:t.days,price:t.price,type:t.type})),null,2));
 versionAssets(pages);
 out('assets/content-version.json',JSON.stringify({version:contentVersion()},null,2)+'\n');
