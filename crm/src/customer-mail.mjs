@@ -45,12 +45,32 @@ export async function testMailRoute(request,env,{json}){
  return json({ok:resultMail.accepted,providerHttpStatus:resultMail.providerHttpStatus||null,providerCode:resultMail.providerCode},resultMail.accepted?200:502);
 }
 
-// Owner-only operational diagnostic: deliberately supplies no recipient, so no email can be sent.
+// Signed non-sending diagnostic: compare both documented auth formats without a recipient.
+// Classify provider messages; never return raw errors, secret values, or customer information.
+export function classifyProviderError(data){
+ const message=String(data?.data?.error||data?.data?.message||'').toLowerCase();
+ if(/parse|invalid json|json payload|malformed json|expecting value/.test(message))return 'JSON_PARSE';
+ if(/recipient|\bto\b.*required|\bto\b.*empty|\bto\b.*invalid/.test(message))return 'RECIPIENT_VALIDATION';
+ if(/api.?key|authentication|unauthori[sz]ed/.test(message))return 'AUTHENTICATION';
+ if(/sender|domain|from address/.test(message))return 'SENDER_VALIDATION';
+ if(/permission|endpoint|forbidden/.test(message))return 'PERMISSION';
+ if(/content.type|header/.test(message))return 'REQUEST_HEADERS';
+ if(/limit|quota|rate/.test(message))return 'LIMIT';
+ return 'UNCLASSIFIED';
+}
 export async function mailDiagnosticRoute(request,env,{json}){
  if(request.method!=='POST'||!env.REMINDER_HOOK_SECRET||!await validToken(request.headers.get('x-holiday-host-test-signature'),await testSignature('diagnostic|'+localDay(new Date()),env.REMINDER_HOOK_SECRET)))return json({error:'Not authorised.'},403);
  if(!mailEnabled(env))return json({status:'not-configured'},503);
- try{
-  const r=await fetch('https://api.smtp2go.com/v3/email/send',{method:'POST',headers:{'Content-Type':'application/json','X-Smtp2go-Api-Key':env.SMTP2GO_API_KEY},body:JSON.stringify({sender:fixedSender,to:[],subject:'Validation only',text_body:'No recipient; do not send.'}),signal:AbortSignal.timeout(7000)});
-  const data=await r.json().catch(()=>null),code=String(data?.data?.error_code||'');return json({providerHttpStatus:r.status,providerCode:/^[A-Za-z0-9_.-]{1,100}$/.test(code)?code:null});
- }catch{return json({status:'provider-unreachable'},502);}
+ const result=[];
+ for(const auth of ['header','body']){
+  try{
+   const payload={sender:'care@theholidayhost.in',to:[],subject:'Validation only',text_body:'No recipient; do not send.'};
+   const headers={'Content-Type':'application/json','Accept':'application/json'};
+   if(auth==='header')headers['X-Smtp2go-Api-Key']=env.SMTP2GO_API_KEY;else payload.api_key=env.SMTP2GO_API_KEY;
+   const r=await fetch('https://api.smtp2go.com/v3/email/send',{method:'POST',headers,body:new TextEncoder().encode(JSON.stringify(payload)),signal:AbortSignal.timeout(7000)});
+   const data=await r.json().catch(()=>null);
+   result.push({auth,providerHttpStatus:r.status,providerCode:safeCode(data?.data?.error_code),classification:classifyProviderError(data)});
+  }catch{result.push({auth,classification:'PROVIDER_UNREACHABLE'});}
+ }
+ return json({result});
 }
