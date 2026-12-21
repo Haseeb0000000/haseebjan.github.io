@@ -7,6 +7,11 @@ export async function validToken(provided,expected){
  const enc=new TextEncoder();const [a,b]=await Promise.all([provided,expected].map(v=>crypto.subtle.digest('SHA-256',enc.encode(v))));
  const x=new Uint8Array(a),y=new Uint8Array(b);let diff=0;for(let i=0;i<x.length;i++)diff|=x[i]^y[i];return diff===0;
 }
+export async function digestSignature(input,secret){
+ const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const bytes=new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode([input.date,...fields.map(k=>input[k])].join('|'))));
+ return [...bytes].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
 export function validDigest(input,now){
  return input&&input.date===localDay(now)&&fields.every(k=>Number.isSafeInteger(input[k])&&input[k]>=0&&input[k]<=1000000);
 }
@@ -26,6 +31,7 @@ export async function sendReminder(env,input,now=new Date()){
 }
 export async function reminderRoute(request,env,{json,body}){
  if(request.method!=='POST')return json({error:'Method not allowed.'},405);
- if(!await validToken(request.headers.get('x-holiday-host-reminder-token'),env.REMINDER_HOOK_SECRET))return json({error:'Not authorised.'},403);
- try{const input=await body(request);const r=await sendReminder(env,input);return json({ok:r.ok,skipped:!!r.skipped,duplicate:!!r.duplicate},r.status);}catch{return json({error:'Reminder processing failed.'},500);}
+ const signature=request.headers.get('x-holiday-host-reminder-signature');
+ if(!/^[0-9a-f]{64}$/.test(signature||'')||!env.REMINDER_HOOK_SECRET)return json({error:'Not authorised.'},403);
+ try{const input=await body(request);if(!validDigest(input,new Date())||!await validToken(signature,await digestSignature(input,env.REMINDER_HOOK_SECRET)))return json({error:'Not authorised.'},403);const r=await sendReminder(env,input);return json({ok:r.ok,skipped:!!r.skipped,duplicate:!!r.duplicate},r.status);}catch{return json({error:'Reminder processing failed.'},500);}
 }
