@@ -1,0 +1,44 @@
+import {canAccess} from '../public/access.mjs';
+import {mailEnabled} from './mail.mjs';
+import {validToken,localDay} from './reminders.mjs';
+const fixedSender='The Holiday Host <care@theholidayhost.in>';
+const emailPattern=/^[^\s@?&#<>,;]+@[^\s@?&#<>,;]+\.[^\s@?&#<>,;]+$/;
+export function validMessage(input){
+ return typeof input?.subject==='string'&&input.subject.trim().length>0&&input.subject.length<=150&&!/[\r\n]/.test(input.subject)&&typeof input.text==='string'&&input.text.trim().length>0&&input.text.length<=5000&&input.reviewed===true&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.requestId||'');
+}
+async function deliver(env,to,subject,text){
+ try{const r=await fetch('https://api.smtp2go.com/v3/email/send',{method:'POST',headers:{'Content-Type':'application/json','X-Smtp2go-Api-Key':env.SMTP2GO_API_KEY},body:JSON.stringify({sender:fixedSender,to:[to],subject,text_body:text}),signal:AbortSignal.timeout(7000)});const data=await r.json();return r.ok&&data?.data?.succeeded===1&&data?.data?.failed===0;}catch{return false;}
+}
+export async function customerMailRoute(request,env,identity,{findRecord,body,json,fail}){
+ if(request.method!=='POST')fail(405,'Method not allowed.');
+ if(!mailEnabled(env)||!env.WEBSITE_INBOX)fail(503,'Email delivery is not configured.');
+ if(!canAccess(identity,'enquiries',true))fail(403,'Lead edit access is required to send customer email.');
+ const input=await body(request);if(!validMessage(input))fail(400,'Review the subject and message, then confirm that this is a transactional email.');
+ if(input.bookingId&&identity.role!=='owner')fail(403,'Only an owner can send a payment reminder.');
+ const lead=await findRecord(env,'enquiries',input.leadId,identity);
+ const to=String(lead.email||'').trim();if(!emailPattern.test(to)||to.length>254)fail(400,'This lead does not have a valid email address.');
+ if(input.bookingId){const b=await findRecord(env,'bookings',input.bookingId,identity);if(b.enquiryId!==lead.id||['Cancelled','Completed'].includes(b.status))fail(400,'The booking is not active for this customer.');}
+ const db=env.WEBSITE_INBOX,now=Date.now(),day=new Date(now).toISOString().slice(0,10);
+ const prior=await db.prepare('SELECT state FROM customer_mail_attempts WHERE request_id=? AND team_id=? AND lead_id=?').bind(input.requestId,identity.team_id,lead.id).first();
+ if(prior)return json({ok:prior.state==='accepted',state:prior.state,duplicate:true},prior.state==='accepted'?200:409);
+ const recent=await db.prepare('SELECT COUNT(*) AS n FROM customer_mail_attempts WHERE team_id=? AND lead_id=? AND created_at>=?').bind(identity.team_id,lead.id,now-86400000).first();
+ if(recent?.n>=3)fail(429,'This customer has reached the daily reminder limit.');
+ const reserve=await db.prepare("INSERT INTO crm_mail_budget(day,attempts,customer_attempts) VALUES(?,1,1) ON CONFLICT(day) DO UPDATE SET attempts=attempts+1,customer_attempts=customer_attempts+1 WHERE customer_attempts<5 AND attempts<20").bind(day).run();
+ if(reserve.meta?.changes!==1)fail(429,'The CRM has reached its five-customer-email daily allowance. Use Gmail manually if urgent.');
+ const claim=await db.prepare("INSERT OR IGNORE INTO customer_mail_attempts(request_id,team_id,lead_id,created_at,state) VALUES(?,?,?,?,'attempted')").bind(input.requestId,identity.team_id,lead.id,now).run();
+ if(claim.meta?.changes!==1)fail(409,'This send request has already been attempted.');
+ const accepted=await deliver(env,to,input.subject.trim(),input.text.trim());
+ await db.prepare('UPDATE customer_mail_attempts SET state=? WHERE request_id=?').bind(accepted?'accepted':'failed',input.requestId).run();
+ return json({ok:accepted,state:accepted?'accepted':'failed',message:accepted?'Accepted by SMTP2GO for delivery.':'Email delivery could not be confirmed. Check SMTP2GO before retrying.'},accepted?200:502);
+}
+export async function testSignature(day,secret){const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return [...new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode('mail-test|'+day)))].map(b=>b.toString(16).padStart(2,'0')).join('');}
+export async function testMailRoute(request,env,{json}){
+ if(request.method!=='POST'||!env.REMINDER_HOOK_SECRET||!await validToken(request.headers.get('x-holiday-host-test-signature'),await testSignature(localDay(new Date()),env.REMINDER_HOOK_SECRET)))return json({error:'Not authorised.'},403);
+ if(!mailEnabled(env)||!env.WEBSITE_INBOX)return json({error:'Mail not configured.'},503);
+ const day=localDay(new Date()),db=env.WEBSITE_INBOX;
+ const result=await db.prepare("INSERT OR IGNORE INTO crm_mail_tests(day,state) VALUES(?,'attempted')").bind(day).run();
+ if(result.meta?.changes!==1)return json({ok:false,error:'A test was already attempted today.'},409);
+ const accepted=await deliver(env,'holidayhost07@gmail.com','TEST — The Holiday Host CRM email delivery','This is a clearly labelled test of the CRM email service. No customer was contacted and no booking was created. The Holiday Host.');
+ await db.prepare('UPDATE crm_mail_tests SET state=? WHERE day=?').bind(accepted?'accepted':'failed',day).run();
+ return json({ok:accepted},accepted?200:502);
+}
