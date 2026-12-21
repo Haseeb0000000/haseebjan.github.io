@@ -31,7 +31,7 @@ export function validateRecord(type,row){
  if(type==='suppliers'&&!String(row.name||'').trim())throw Error('A supplier name is required.');
  if(type==='suppliers'&&row.verified&&(!row.rate||!row.validUntil))throw Error('Add the checked rate and its validity date before marking it verified.');
  for(const key of ['name','title','phone','email','destination','trip','budget','source','notes','location','contact','rate'])if(row[key]!==undefined&&typeof row[key]!=='string')throw Error('Check the record fields.');
- for(const key of ['start','end','due','validUntil'])if(row[key]&&!validDate(row[key]))throw Error('Enter a valid date.');
+ for(const key of ['start','end','due','validUntil','paymentDue'])if(row[key]&&!validDate(row[key]))throw Error('Enter a valid date.');
  for(const v of Object.values(row))if(typeof v==='string'&&v.length>10000)throw Error('This text is too long.');
  return row;
 }
@@ -40,3 +40,4 @@ export function aiContext(data,enquiryId){
  const selected=data.enquiries.filter(e=>!enquiryId||e.id===enquiryId);
  return {date:today(),enquiries:selected.map(e=>({id:e.id,destination:e.destination,start:e.start,travellers:e.travellers,budget:e.budget,trip:e.trip,durationDays:e.durationDays,travelType:e.travelType,childCount:e.childCount,hotelPreference:e.hotelPreference,interests:e.interests,stage:e.stage,notes:e.notes})),tasks:data.tasks.filter(t=>!enquiryId||t.enquiryId===enquiryId).map(t=>({title:t.title,due:t.due,done:t.done})),quotes:data.quotes.filter(q=>!enquiryId||q.enquiryId===enquiryId).map(q=>({title:q.title,status:q.status,items:q.items,total:quoteTotals(q).total})),bookings:data.bookings.filter(b=>!enquiryId||b.enquiryId===enquiryId).map(b=>({start:b.start,status:b.status,total:b.total,paid:b.paid,suppliersConfirmed:b.suppliersConfirmed}))};
 }
+
