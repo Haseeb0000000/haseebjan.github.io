@@ -1,4 +1,4 @@
-import {mailEnabled} from './mail.mjs';
+import {mailEnabled,providerAccepted} from './mail.mjs';
 const fields=['newLeads','followups','payments','missingPaymentDates','documents'];
 const inbox='holidayhost07@gmail.com',sender='The Holiday Host <care@theholidayhost.in>';
 export const localDay=now=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
@@ -24,7 +24,7 @@ export async function sendReminder(env,input,now=new Date()){
  if(result.meta?.changes!==1)return {ok:true,status:200,duplicate:true};
  try{
  const r=await fetch('https://api.smtp2go.com/v3/email/send',{method:'POST',headers:{'Content-Type':'application/json','X-Smtp2go-Api-Key':env.SMTP2GO_API_KEY},body:JSON.stringify({sender,to:[inbox],subject:'Daily CRM reminders — The Holiday Host',text_body:['Daily private workspace summary · '+input.date,'New leads needing review: '+input.newLeads,'Follow-ups due or overdue: '+input.followups,'Bookings with balances due: '+input.payments,'Outstanding balances without due dates: '+input.missingPaymentDates,'Document requests: '+input.documents,'Open the private CRM to review: https://holiday-host-crm.holidayhost07.workers.dev/','No customer messages have been sent.'].join('\n')}),signal:AbortSignal.timeout(7000)});
- const data=await r.json();const accepted=r.ok&&data?.data?.succeeded===1&&data?.data?.failed===0;
+ const data=await r.json();const accepted=providerAccepted(r,data);
  await env.WEBSITE_INBOX.prepare('UPDATE owner_reminder_runs SET state=? WHERE day=?').bind(accepted?'accepted':'failed',input.date).run();
  return {ok:accepted,status:accepted?200:502};
  }catch{return {ok:false,status:502};}

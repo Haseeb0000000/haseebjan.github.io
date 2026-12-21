@@ -1,5 +1,5 @@
 import {canAccess} from '../public/access.mjs';
-import {mailEnabled} from './mail.mjs';
+import {mailEnabled,providerAccepted} from './mail.mjs';
 import {validToken,localDay} from './reminders.mjs';
 const fixedSender='The Holiday Host <care@theholidayhost.in>';
 const emailPattern=/^[^\s@?&#<>,;]+@[^\s@?&#<>,;]+\.[^\s@?&#<>,;]+$/;
@@ -8,7 +8,7 @@ export function validMessage(input){
 }
 const safeCode=value=>/^[A-Za-z0-9_.-]{1,100}$/.test(String(value||''))?String(value):null;
 async function deliver(env,to,subject,text){
- try{const r=await fetch('https://api.smtp2go.com/v3/email/send',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-Smtp2go-Api-Key':env.SMTP2GO_API_KEY},body:JSON.stringify({sender:fixedSender,to:[to],subject,text_body:text,fastaccept:true}),signal:AbortSignal.timeout(7000)});const data=await r.json().catch(()=>null);return {accepted:r.ok&&data?.data?.succeeded===1&&data?.data?.failed===0,providerHttpStatus:r.status,providerCode:safeCode(data?.data?.error_code)};}catch{return {accepted:false,providerCode:'PROVIDER_UNREACHABLE'};}
+ try{const r=await fetch('https://api.smtp2go.com/v3/email/send',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-Smtp2go-Api-Key':env.SMTP2GO_API_KEY},body:JSON.stringify({sender:fixedSender,to:[to],subject,text_body:text,fastaccept:false}),signal:AbortSignal.timeout(7000)});const data=await r.json().catch(()=>null);return {accepted:providerAccepted(r,data),uncertain:r.ok&&!providerAccepted(r,data)&&!data?.data?.error&&!data?.data?.error_code&&!(Number(data?.data?.failed)>0),providerHttpStatus:r.status,providerCode:safeCode(data?.data?.error_code)};}catch{return {accepted:false,uncertain:true,providerCode:'PROVIDER_UNREACHABLE'};}
 }
 export async function customerMailRoute(request,env,identity,{findRecord,body,json,fail}){
  if(request.method!=='POST')fail(405,'Method not allowed.');
@@ -28,9 +28,9 @@ export async function customerMailRoute(request,env,identity,{findRecord,body,js
  if(reserve.meta?.changes!==1)fail(429,'The CRM has reached its five-customer-email daily allowance. Use Gmail manually if urgent.');
  const claim=await db.prepare("INSERT OR IGNORE INTO customer_mail_attempts(request_id,team_id,lead_id,created_at,state) VALUES(?,?,?,?,'attempted')").bind(input.requestId,identity.team_id,lead.id,now).run();
  if(claim.meta?.changes!==1)fail(409,'This send request has already been attempted.');
- const {accepted}=await deliver(env,to,input.subject.trim(),input.text.trim());
- await db.prepare('UPDATE customer_mail_attempts SET state=? WHERE request_id=?').bind(accepted?'accepted':'failed',input.requestId).run();
- return json({ok:accepted,state:accepted?'accepted':'failed',message:accepted?'Accepted by SMTP2GO for delivery.':'Email delivery could not be confirmed. Check SMTP2GO before retrying.'},accepted?200:502);
+ const {accepted,uncertain}=await deliver(env,to,input.subject.trim(),input.text.trim());
+ await db.prepare('UPDATE customer_mail_attempts SET state=? WHERE request_id=?').bind(accepted?'accepted':uncertain?'attempted':'failed',input.requestId).run();
+ return json({ok:accepted,state:accepted?'accepted':uncertain?'attempted':'failed',message:accepted?'Accepted by SMTP2GO for delivery.':'Email delivery could not be confirmed. Check SMTP2GO before retrying.'},accepted||uncertain?200:502);
 }
 export async function testSignature(day,secret){const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return [...new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode('mail-test|'+day)))].map(b=>b.toString(16).padStart(2,'0')).join('');}
 export async function testMailRoute(request,env,{json}){
@@ -42,7 +42,7 @@ export async function testMailRoute(request,env,{json}){
  const result=await db.prepare("INSERT OR IGNORE INTO crm_mail_tests(day,state) VALUES(?,'attempted')").bind(day).run();
  if(result.meta?.changes!==1)return json({ok:false,error:'A test was already attempted today.'},409);
  const resultMail=await deliver(env,'holidayhost07@gmail.com','TEST — The Holiday Host CRM email delivery','This is a clearly labelled test of the CRM email service. No customer was contacted and no booking was created. The Holiday Host.');
- await db.prepare('UPDATE crm_mail_tests SET state=? WHERE day=?').bind(resultMail.accepted?'accepted':'failed',day).run();
+ await db.prepare('UPDATE crm_mail_tests SET state=? WHERE day=?').bind(resultMail.accepted?'accepted':resultMail.uncertain?'attempted':'failed',day).run();
  return json({ok:resultMail.accepted,providerHttpStatus:resultMail.providerHttpStatus||null,providerCode:resultMail.providerCode},resultMail.accepted?200:502);
 }
 
