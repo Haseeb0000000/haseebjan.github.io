@@ -42,3 +42,13 @@ export async function testMailRoute(request,env,{json}){
  await db.prepare('UPDATE crm_mail_tests SET state=? WHERE day=?').bind(accepted?'accepted':'failed',day).run();
  return json({ok:accepted},accepted?200:502);
 }
+
+// Owner-only operational diagnostic: deliberately supplies no recipient, so no email can be sent.
+export async function mailDiagnosticRoute(request,env,{json}){
+ if(request.method!=='POST'||!env.REMINDER_HOOK_SECRET||!await validToken(request.headers.get('x-holiday-host-test-signature'),await testSignature('diagnostic|'+localDay(new Date()),env.REMINDER_HOOK_SECRET)))return json({error:'Not authorised.'},403);
+ if(!mailEnabled(env))return json({status:'not-configured'},503);
+ try{
+  const r=await fetch('https://api.smtp2go.com/v3/email/send',{method:'POST',headers:{'Content-Type':'application/json','X-Smtp2go-Api-Key':env.SMTP2GO_API_KEY},body:JSON.stringify({sender:fixedSender,to:[],subject:'Validation only',text_body:'No recipient; do not send.'}),signal:AbortSignal.timeout(7000)});
+  const data=await r.json().catch(()=>null),code=String(data?.data?.error_code||'');return json({providerHttpStatus:r.status,providerCode:/^[A-Za-z0-9_.-]{1,100}$/.test(code)?code:null});
+ }catch{return json({status:'provider-unreachable'},502);}
+}
