@@ -34,10 +34,11 @@ export async function customerMailRoute(request,env,identity,{findRecord,body,js
 }
 export async function testSignature(day,secret){const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return [...new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode('mail-test|'+day)))].map(b=>b.toString(16).padStart(2,'0')).join('');}
 export async function testMailRoute(request,env,{json}){
- const retry=new URL(request.url).searchParams.get('attempt')==='retry';
- if(request.method!=='POST'||!env.REMINDER_HOOK_SECRET||!await validToken(request.headers.get('x-holiday-host-test-signature'),await testSignature((retry?'retry|':'')+localDay(new Date()),env.REMINDER_HOOK_SECRET)))return json({error:'Not authorised.'},403);
+ const attempt=new URL(request.url).searchParams.get('attempt')||'';
+ if(!['','retry','rotated'].includes(attempt))return json({error:'Unknown test attempt.'},400);
+ if(request.method!=='POST'||!env.REMINDER_HOOK_SECRET||!await validToken(request.headers.get('x-holiday-host-test-signature'),await testSignature((attempt?attempt+'|':'')+localDay(new Date()),env.REMINDER_HOOK_SECRET)))return json({error:'Not authorised.'},403);
  if(!mailEnabled(env)||!env.WEBSITE_INBOX)return json({error:'Mail not configured.'},503);
- const day=localDay(new Date())+(retry?'|retry':''),db=env.WEBSITE_INBOX;
+ const day=localDay(new Date())+(attempt?'|'+attempt:''),db=env.WEBSITE_INBOX;
  const result=await db.prepare("INSERT OR IGNORE INTO crm_mail_tests(day,state) VALUES(?,'attempted')").bind(day).run();
  if(result.meta?.changes!==1)return json({ok:false,error:'A test was already attempted today.'},409);
  const resultMail=await deliver(env,'holidayhost07@gmail.com','TEST — The Holiday Host CRM email delivery','This is a clearly labelled test of the CRM email service. No customer was contacted and no booking was created. The Holiday Host.');
