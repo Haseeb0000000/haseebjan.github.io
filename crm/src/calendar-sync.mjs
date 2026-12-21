@@ -33,9 +33,23 @@ export async function calendarAdmin(request,env,identity,{json,fail}){
  if(identity.role!=='owner'||identity.team_id!==env.WEBSITE_TEAM_ID)fail(403,'Only the owner can connect the business calendar.');
  if(request.method!=='POST')fail(405,'Method not allowed.');
  const action=new URL(request.url).pathname.split('/').pop(),team=identity.team_id;
- if(!calendarConfigured(env))return json({configured:false,connected:false});
+ const feedReady=Boolean(env.CALENDAR_TOKEN_KEY&&env.WEBSITE_INBOX);
+ if(action==='feed-create'){
+  if(!feedReady)fail(503,'Private calendar feed is not configured.');
+  if(!(await env.AUTH_RATE_LIMITER.limit({key:'calendar-feed:'+team})).success)fail(429,'Please wait before trying again.');
+  const token=rand();
+  await query(env,"INSERT INTO calendar_feeds(team_id,token_hash,created_at) VALUES(?,?,?) ON CONFLICT(team_id) DO UPDATE SET token_hash=excluded.token_hash,created_at=excluded.created_at",team,await hash(token),Date.now()).run();
+  return json({url:new URL('/calendar-feed/'+token+'.ics',request.url).href});
+ }
+ if(action==='feed-revoke'){
+  if(!feedReady)fail(503,'Feed is not configured.');
+  await query(env,'DELETE FROM calendar_feeds WHERE team_id=?',team).run();return json({ok:true});
+ }
+ const feed=feedReady?await query(env,'SELECT created_at,snapshot_at FROM calendar_feeds WHERE team_id=?',team).first():null;
+ const feedStatus={feedReady,feedActive:!!feed,feedUpdated:feed?.snapshot_at||null};
+ if(!calendarConfigured(env))return json({configured:false,connected:false,...feedStatus});
  const current=await query(env,'SELECT calendar_id,connected_at,last_sync_at,last_status,conflict_count FROM calendar_connections WHERE team_id=?',team).first();
- if(action==='status')return json({configured:true,connected:!!current?.connected_at,lastSync:current?.last_sync_at||null,status:current?.last_status||'not-connected',conflicts:current?.conflict_count||0});
+ if(action==='status')return json({configured:true,...feedStatus,connected:!!current?.connected_at,lastSync:current?.last_sync_at||null,status:current?.last_status||'not-connected',conflicts:current?.conflict_count||0});
  if(action==='disconnect'){await query(env,"UPDATE calendar_connections SET encrypted_token='',connected_at=0,last_status='disconnected' WHERE team_id=?",team).run();return json({ok:true});}
  if(action!=='connect')fail(404,'Unknown calendar action.');
  if(!(await env.AUTH_RATE_LIMITER.limit({key:'calendar:'+team})).success)fail(429,'Please wait before trying again.');
@@ -72,8 +86,17 @@ export async function calendarSyncRoute(request,env,{body,json}){
  if(request.method!=='POST'||!env.REMINDER_HOOK_SECRET)return json({error:'Not authorised.'},403);
  let input;try{input=await body(request);}catch{return json({error:'Invalid snapshot.'},400);}
  if(!validSnapshot(input)||!await validToken(request.headers.get('x-holiday-host-calendar-signature'),await calendarSignature(input,env.REMINDER_HOOK_SECRET)))return json({error:'Not authorised.'},403);
- if(!calendarConfigured(env))return json({ok:true,skipped:'not-configured'});
- const team=env.WEBSITE_TEAM_ID,connection=await query(env,'SELECT * FROM calendar_connections WHERE team_id=? AND connected_at>0',team).first();if(!connection)return json({ok:true,skipped:'not-connected'});
+ let feedUpdated=false;
+ if(env.CALENDAR_TOKEN_KEY&&env.WEBSITE_INBOX){
+  const feed=await query(env,'SELECT team_id FROM calendar_feeds WHERE team_id=?',env.WEBSITE_TEAM_ID).first();
+  if(feed){
+   const events=await Promise.all(input.events.map(async event=>({uid:await hash(env.CALENDAR_TOKEN_KEY+'|feed|'+event.type+'|'+event.id),type:event.type,date:event.date})));
+   const result=await query(env,'UPDATE calendar_feeds SET snapshot=?,snapshot_at=? WHERE team_id=? AND (snapshot_at IS NULL OR snapshot_at<=?)',JSON.stringify(events),input.timestamp*1000,env.WEBSITE_TEAM_ID,input.timestamp*1000).run();
+   feedUpdated=result.meta?.changes===1;
+  }
+ }
+ if(!calendarConfigured(env))return json({ok:true,feedUpdated,skipped:'oauth-not-configured'});
+ const team=env.WEBSITE_TEAM_ID,connection=await query(env,'SELECT * FROM calendar_connections WHERE team_id=? AND connected_at>0',team).first();if(!connection)return json({ok:true,feedUpdated,skipped:'not-connected'});
  const lease=await query(env,'UPDATE calendar_connections SET lease_until=? WHERE team_id=? AND lease_until<? AND connected_at>0',Date.now()+180000,team,Date.now()).run();if(lease.meta?.changes!==1)return json({ok:true,skipped:'busy'});
  let conflicts=0,changes=0;
  try{
@@ -102,4 +125,25 @@ export async function calendarSyncRoute(request,env,{body,json}){
  }catch{
   await query(env,"UPDATE calendar_connections SET last_status='needs-attention',lease_until=0 WHERE team_id=?",team).run();return json({error:'Google Calendar sync could not complete.'},502);
  }
+}
+
+// Read-only calendar subscription. The URL is a bearer credential; only a hashed token is stored.
+// Events contain generic operational type, opaque stable UID, and date, never names or business IDs.
+export function renderCalendarFeed(events,timestamp){
+ const stamp=new Date(timestamp).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//The Holiday Host//CRM Calendar//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:The Holiday Host CRM','X-WR-TIMEZONE:Asia/Kolkata'];
+ for(const event of events){
+  if(!Object.hasOwn(eventTitles,event.type)||!/^[a-f0-9]{64}$/.test(event.uid)||!/^\d{4}-\d{2}-\d{2}$/.test(event.date)||isNaN(Date.parse(event.date))||new Date(event.date).toISOString().slice(0,10)!==event.date)throw Error('Invalid stored calendar event');
+  lines.push('BEGIN:VEVENT','UID:'+event.uid+'@theholidayhost.in','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+event.date.replace(/-/g,''),'DTEND;VALUE=DATE:'+plusDay(event.date).replace(/-/g,''),'SUMMARY:'+eventTitles[event.type],'CLASS:PRIVATE','TRANSP:TRANSPARENT','END:VEVENT');
+ }
+ return lines.concat('END:VCALENDAR','').join('\r\n');
+}
+export async function privateCalendarFeed(request,env){
+ const headers={'Cache-Control':'no-store','Content-Type':'text/calendar; charset=utf-8','X-Robots-Tag':'noindex, nofollow, noarchive','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
+ const path=new URL(request.url).pathname,match=path.match(/^\/calendar-feed\/([A-Za-z0-9_-]{43})\.ics$/);
+ if(!match||!['GET','HEAD'].includes(request.method)||!env.WEBSITE_INBOX||!env.CALENDAR_TOKEN_KEY)return new Response('Not found',{status:404,headers});
+ const row=await query(env,'SELECT snapshot,snapshot_at FROM calendar_feeds WHERE token_hash=?',await hash(match[1])).first();
+ if(!row)return new Response('Not found',{status:404,headers});
+ if(!row.snapshot||!row.snapshot_at||Date.now()-row.snapshot_at>86400000)return new Response('Calendar update pending',{status:503,headers:{...headers,'Retry-After':'1800'}});
+ try{return new Response(request.method==='HEAD'?null:renderCalendarFeed(JSON.parse(row.snapshot),row.snapshot_at),{headers});}catch{return new Response('Calendar update pending',{status:503,headers});}
 }
