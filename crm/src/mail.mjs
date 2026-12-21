@@ -1,5 +1,12 @@
 // Server-only SMTP2GO configuration. No credentials or customer data are returned to the browser.
 export const mailEnabled=env=>typeof env.SMTP2GO_API_KEY==='string'&&env.SMTP2GO_API_KEY.length>0&&env.SMTP2GO_ENABLED==='true';
+// A successful HTTP status alone does not establish acceptance: inspect provider counters and ID.
+export function providerAccepted(response,payload){
+ if(!response?.ok)return false;
+ const data=payload?.data;
+ if(!data||data.error||data.error_code||data.failed!==undefined&&Number(data.failed)!==0||Array.isArray(data.failures)&&data.failures.length)return false;
+ return Number(data.succeeded)===1||typeof data.email_id==='string'&&data.email_id.trim().length>0;
+}
 const sender='The Holiday Host <care@theholidayhost.in>';
 const recipient='holidayhost07@gmail.com';
 export async function notifyWebsiteEnquiry(env,id,now=new Date()){
@@ -16,6 +23,6 @@ export async function notifyWebsiteEnquiry(env,id,now=new Date()){
   });
   if(!result.ok)return false;
   const payload=await result.json();
-  return payload?.data?.succeeded===1&&payload?.data?.failed===0;
+  return providerAccepted(result,payload);
  }catch{return false}
 }

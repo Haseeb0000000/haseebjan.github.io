@@ -19,3 +19,14 @@ test('skip alerts after daily allowance and tolerate failed provider without aff
  assert.equal(await notifyWebsiteEnquiry(env(21),'x'),false);assert.equal(f.mock.callCount(),0);
  assert.equal(await notifyWebsiteEnquiry(env(),'x'),false);assert.equal(f.mock.callCount(),1);
 });
+
+test('provider response accepts documented email ID or positive send count, never HTTP 200 alone or explicit rejection',async()=>{
+ const {providerAccepted}=await import('../src/mail.mjs');const r={ok:true};
+ assert.equal(providerAccepted(r,{data:{email_id:'provider-message-id'}}),true);
+ assert.equal(providerAccepted(r,{data:{succeeded:1,failed:0}}),true);
+ assert.equal(providerAccepted(r,{data:{succeeded:0,failed:0}}),false);
+ assert.equal(providerAccepted(r,{request_id:'only-request-id'}),false);
+ assert.equal(providerAccepted(r,{data:{email_id:'provider-message-id',failed:1}}),false);
+ assert.equal(providerAccepted(r,{data:{email_id:'provider-message-id',error_code:'BAD'}}),false);
+ assert.equal(providerAccepted({ok:false},{data:{succeeded:1,failed:0}}),false);
+});
