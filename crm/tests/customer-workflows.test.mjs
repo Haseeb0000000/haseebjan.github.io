@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validMessage,customerMailRoute,testMailRoute,testSignature} from '../src/customer-mail.mjs';
+import {hashToken,customerUploadPublic,customerUploadAdmin} from '../src/customer-upload.mjs';
+const json=(v,status=200)=>Response.json(v,{status});
+const fail=(status,message)=>{throw Object.assign(Error(message),{status});};
+const request=(overrides={})=>new Request('https://example.test/api/customer-upload/submit',{method:'POST',headers:{origin:'https://example.test',...overrides},body:'abc'});
+test('transactional mail requires deliberate review, valid request ID and bounded subject and body',()=>{const message={subject:'Trip update',text:'Your trip information',reviewed:true,requestId:crypto.randomUUID()};assert.equal(validMessage(message),true);for(const change of [{reviewed:false},{requestId:'x'},{subject:'Hello\nOther'},{text:''},{text:'x'.repeat(5001)}])assert.equal(validMessage({...message,...change}),false);});
+test('staff without lead edit cannot send mail',async()=>{await assert.rejects(customerMailRoute(request(),{SMTP2GO_API_KEY:'fake',SMTP2GO_ENABLED:'true',WEBSITE_INBOX:{}},{role:'staff',permissions:{}},{body:()=>{throw Error('must not parse');},json,fail}),{status:403});});
+test('mail test rejects an incorrect HMAC without accessing provider',async()=>{const response=await testMailRoute(request({'x-holiday-host-test-signature':'wrong'}),{REMINDER_HOOK_SECRET:'secret'},{json});assert.equal(response.status,403);assert.notEqual(await testSignature('2026-12-21','secret'),await testSignature('2026-12-22','secret'));});
+test('upload hashes the bearer token deterministically rather than storing it',async()=>{const token='a'.repeat(64);assert.notEqual(await hashToken(token),token);assert.equal(await hashToken(token),await hashToken(token));});
+test('upload rejects cross-origin and malformed requests before database access',async()=>{const env={WEBSITE_INBOX:{},AUTH_RATE_LIMITER:{},FILES_ENABLED:'true'};assert.equal((await customerUploadPublic(request({origin:'https://bad.test'}),env,{json})).status,403);assert.equal((await customerUploadPublic(request(),env,{json})).status,404);});
+test('expired or used upload link cannot submit a file',async()=>{const env={WEBSITE_INBOX:{prepare:()=>({bind:()=>({first:async()=>({expires_at:0,state:'open'})})})},AUTH_RATE_LIMITER:{limit:async()=>({success:true})},FILES_ENABLED:'true'};assert.equal((await customerUploadPublic(request({'x-upload-token':'a'.repeat(64)}),env,{json})).status,410);});
+test('customer upload administration requires document edit access',async()=>{const r=new Request('https://example.test/api/customer-upload/'+crypto.randomUUID()+'/create',{method:'POST'});await assert.rejects(customerUploadAdmin(r,{WEBSITE_INBOX:{},FILES_ENABLED:'true'},{role:'staff',permissions:{}},{fail,json,findRecord:()=>{throw Error('must not query');}}),{status:403});});
