@@ -1,3 +1,4 @@
+import {installPremiumControls} from './premium-controls.mjs';
 import {readTheme,rememberTheme,oppositeTheme} from './theme.mjs';
 import {createSupplierTools,supplierFields,galleryCard} from './supplier-tools.mjs';
 import {createDesignStudio,designPicker} from './design-studio.mjs';
@@ -142,6 +143,7 @@ document.addEventListener('submit',async event=>{event.preventDefault();const fo
  if(form.id==='assistant-form'){const values=Object.fromEntries(new FormData(form));if(recordTasks.has(values.action)||demo||!config.aiEnabled){if(!recordTasks.has(values.action))toast('Live AI is not connected. Showing the record summary instead.');$('#ai-output').textContent=recordDraft(data,values.action,values.enquiryId)}else{$('#ai-output').textContent='Preparing a draft…';const response=await api('ai',{method:'POST',body:JSON.stringify(values)});$('#ai-output').textContent=response.text}}
  }catch(e){const error=form.querySelector('.error');if(error)error.textContent=e.message;else toast(e.message)}finally{button.disabled=false}});
 $('#editor').addEventListener('click',e=>{if(e.target===$('#editor')){const r=$('#editor').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('#editor').close()}});
+installPremiumControls();
 boot();
 
 matchMedia('(max-width:960px)').addEventListener('change',event=>{const sidebar=$('.sidebar');if(sidebar)sidebar.inert=event.matches&&!sidebar.classList.contains('mobile-open')});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('.sidebar.mobile-open')){$('.sidebar').classList.remove('mobile-open');$('.sidebar').inert=matchMedia('(max-width:960px)').matches;$('.mobile-menu')?.setAttribute('aria-expanded','false');$('.mobile-menu')?.focus()}});
