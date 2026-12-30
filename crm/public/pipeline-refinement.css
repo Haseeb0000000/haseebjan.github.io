@@ -1,0 +1,78 @@
+/* Sales board and workspace controls: consistent spacing, optical clarity, and compact interaction. */
+@media screen {
+html[data-crm-theme]{
+ --pipeline-surface:#edf1f5;--pipeline-card:#fff;--pipeline-line:#d6dfe7;
+ --pipeline-muted:#65758a;--pipeline-target:#ddf3ea;--pipeline-target-border:#258564;
+ --nav-blue:#2478a1;--nav-gold:#a06b29;--nav-violet:#685caa;--nav-teal:#167b6f;--nav-rose:#b35574;
+ --hh-selected:#e0f1e9;--hh-shadow:0 5px 18px #26394c22,0 20px 42px #26394c12;
+}
+html[data-crm-theme=dark]{
+ --pipeline-surface:#171e29;--pipeline-card:#222b39;--pipeline-line:#354354;
+ --pipeline-muted:#aab8ca;--pipeline-target:#233e38;--pipeline-target-border:#70dfbd;
+ --nav-blue:#79c6eb;--nav-gold:#e3b272;--nav-violet:#b8abf4;--nav-teal:#76d8bc;--nav-rose:#f1a2b5;
+ --hh-shadow:0 8px 24px #05080d88,0 20px 38px #05080d55;
+}
+html[data-crm-theme] .workspace .kanban.pipeline-board{display:grid;grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;overflow:visible;padding:0}
+html[data-crm-theme] #app .workspace .pipeline-stage{--stage-accent:var(--nav-blue);background:var(--pipeline-surface);border:1px solid var(--pipeline-line);border-top:3px solid var(--stage-accent);border-radius:10px;padding:12px;min-width:0;min-height:230px;transition:border-color .15s,background .15s}
+html[data-crm-theme] #app .workspace .pipeline-stage.stage-1{--stage-accent:var(--nav-violet)}
+html[data-crm-theme] #app .workspace .pipeline-stage.stage-2{--stage-accent:var(--nav-gold)}
+html[data-crm-theme] #app .workspace .pipeline-stage.stage-3{--stage-accent:var(--nav-rose)}
+html[data-crm-theme] #app .workspace .pipeline-stage.stage-4{--stage-accent:var(--nav-teal)}
+html[data-crm-theme] #app .workspace .pipeline-stage.stage-5{--stage-accent:var(--pipeline-muted)}
+html[data-crm-theme] #app .workspace .pipeline-stage>h2{display:flex;align-items:center;gap:7px;margin:0 0 12px;font-size:13px;font-weight:700;color:var(--desk-ink);line-height:1.3;min-height:25px}
+html[data-crm-theme] #app .workspace .pipeline-stage .stage-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:var(--stage-accent)}
+html[data-crm-theme] #app .workspace .pipeline-stage>h2>.stage-name{font-size:13px;padding:0;background:none;border-radius:0;color:var(--desk-ink);flex:1;min-width:0}
+html[data-crm-theme] #app .workspace .pipeline-stage>h2>.stage-count{font-size:11px;font-weight:650;padding:3px 7px;background:var(--desk-surface);border:1px solid var(--pipeline-line);border-radius:5px;color:var(--pipeline-muted)}
+html[data-crm-theme] .pipeline-cards{display:grid;gap:10px}
+html[data-crm-theme] #app .workspace .pipeline-card{margin:0;background:var(--pipeline-card);border:1px solid var(--pipeline-line);border-radius:8px;padding:12px;min-width:0;box-shadow:0 2px 4px #0e24300a;transition:box-shadow .15s,border-color .15s}
+html[data-crm-theme] .pipeline-card[draggable=true]{cursor:grab}
+html[data-crm-theme] .pipeline-card[draggable=true]:active{cursor:grabbing}
+html[data-crm-theme] #app .workspace .pipeline-card:hover{border-color:var(--stage-accent);box-shadow:0 3px 10px #0e243017}
+html[data-crm-theme] .pipeline-card-head{display:flex;align-items:flex-start;gap:4px;justify-content:space-between}
+html[data-crm-theme] .pipeline-card-head>.text-button{color:var(--desk-ink);font-size:14px;line-height:1.35;font-weight:650;text-align:left;padding:0;min-width:0;overflow-wrap:anywhere}
+html[data-crm-theme] .pipeline-card-head>.text-button:hover{color:var(--desk-green)}
+html[data-crm-theme] .pipeline-grip{color:var(--pipeline-muted);font-size:19px;line-height:1;flex:none}
+html[data-crm-theme] .workspace .pipeline-card p{font-size:12px;margin:8px 0;color:var(--pipeline-muted);line-height:1.45;overflow-wrap:anywhere}
+html[data-crm-theme] .pipeline-trip-date{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+html[data-crm-theme] .pipeline-move,html[data-crm-theme] .pipeline-destination,html[data-crm-theme] .pipeline-cancel{font:650 12px/1.4 var(--ui-font);border:1px solid var(--pipeline-line);color:var(--desk-green);background:var(--desk-surface);border-radius:6px;padding:7px 9px;min-height:34px;display:flex;align-items:center;justify-content:space-between;gap:5px}
+html[data-crm-theme] .pipeline-move{width:100%;margin-top:12px}
+html[data-crm-theme] .pipeline-destination{width:100%;margin-bottom:10px;border-color:var(--pipeline-target-border);background:var(--pipeline-target);color:var(--desk-green)}
+html[data-crm-theme] .pipeline-move:hover,html[data-crm-theme] .pipeline-destination:hover,html[data-crm-theme] .pipeline-cancel:hover{border-color:var(--pipeline-target-border);background:var(--pipeline-target)}
+html[data-crm-theme] #app .workspace .pipeline-stage.is-move-target{border-style:dashed;border-color:var(--pipeline-target-border)}
+html[data-crm-theme] #app .workspace .pipeline-card.is-selected{outline:2px solid var(--pipeline-target-border);outline-offset:1px}
+html[data-crm-theme] #app .workspace .pipeline-stage.is-drop-target{background:var(--pipeline-target);border-color:var(--pipeline-target-border);box-shadow:inset 0 0 0 2px var(--pipeline-target-border)}
+html[data-crm-theme] .pipeline-card.is-dragging{opacity:.5}
+html[data-crm-theme] .pipeline-empty{color:var(--pipeline-muted);font-size:12px;text-align:center;border:1px dashed var(--pipeline-line);border-radius:7px;padding:22px 4px}
+html[data-crm-theme] .pipeline-selection{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--pipeline-target);border:1px solid var(--pipeline-target-border);border-radius:8px;padding:10px 13px;margin:0 0 14px;font-size:13px;color:var(--desk-ink)}
+@media(min-width:1550px){html[data-crm-theme] .workspace .kanban.pipeline-board{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:661px) and (max-width:1080px){html[data-crm-theme] .workspace .kanban.pipeline-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:660px){html[data-crm-theme] .workspace .kanban.pipeline-board{grid-template-columns:minmax(0,1fr)}html[data-crm-theme] #app .workspace .pipeline-stage{min-height:0}html[data-crm-theme] .pipeline-move,html[data-crm-theme] .pipeline-destination{min-height:42px}html[data-crm-theme] .pipeline-selection{position:sticky;top:60px;z-index:5}}
+/* Menus stay anchored and use a clean, single focus treatment. */
+html[data-crm-theme] .hh-popover{border-radius:9px;padding:5px;box-shadow:var(--hh-shadow);font-size:14px;box-sizing:border-box;overflow:auto}
+html[data-crm-theme] .hh-select-popover .hh-option-list{max-height:none;overflow:visible;gap:2px}
+html[data-crm-theme] .hh-select-popover .hh-option{min-height:36px;padding:8px 10px;line-height:1.3;font-size:13px;font-weight:500;border:0;border-radius:5px;outline:0}
+html[data-crm-theme] .hh-select-popover .hh-option[aria-selected=true]{font-weight:650;background:var(--hh-selected);color:var(--hh-active)}
+html[data-crm-theme] .hh-select-popover .hh-option-active:not([aria-selected=true]),html[data-crm-theme] .hh-select-popover .hh-option:hover:not(:disabled):not([aria-selected=true]){background:var(--hh-raised)}
+html[data-crm-theme] .hh-trigger[aria-expanded=true]{outline:0;border-color:var(--hh-active);box-shadow:0 0 0 2px color-mix(in srgb,var(--hh-active) 16%,transparent)}
+html[data-crm-theme] .hh-trigger:focus-visible:not([aria-expanded=true]){outline:2px solid var(--hh-active);outline-offset:2px}
+html[data-crm-theme] .hh-popover-search{position:sticky;top:-5px;background:var(--hh-surface);padding:4px 0;margin:0 2px 4px;z-index:1}
+html[data-crm-theme] .hh-popover .hh-option-search{min-height:36px;font-size:13px}
+html[data-crm-theme] :is(.hh-date-popover,.hh-month-popover){padding:12px}
+@media(pointer:coarse){html[data-crm-theme] .hh-select-popover .hh-option{min-height:44px}}
+/* Grouped navigation: compact spacing, consistent vector glyphs, and restrained category colours. */
+html[data-crm-theme] .workspace .sidebar .nav-item{min-height:37px;padding:7px 10px;gap:10px;margin:1px 0}
+html[data-crm-theme] .workspace .sidebar .nav-item svg{width:19px;height:19px;stroke-width:1.75}
+html[data-crm-theme] .workspace .nav-group{margin-bottom:5px;padding-bottom:6px}
+html[data-crm-theme] .workspace .nav-group-toggle{padding:7px 10px;letter-spacing:.035em}
+html[data-crm-theme] .workspace .nav-chevron{display:grid;place-items:center;color:var(--desk-muted);transition:transform .15s}
+html[data-crm-theme] .workspace .nav-group-toggle[aria-expanded=true] .nav-chevron{transform:rotate(90deg)}
+html[data-crm-theme] .workspace .nav-chevron svg{width:14px;height:14px}
+html[data-crm-theme] .workspace .sidebar .nav-item:is([data-view=overview],[data-view=pipeline],[data-view=tasks],[data-view=customers],[data-view=enquiries]) svg{color:var(--nav-blue)}
+html[data-crm-theme] .workspace .sidebar .nav-item:is([data-view=itineraries],[data-view=catalog],[data-view=suppliers],[data-view=supplier-calendar],[data-view=quotes]) svg{color:var(--nav-gold)}
+html[data-crm-theme] .workspace .sidebar .nav-item:is([data-view=bookings],[data-view=calendar],[data-view=operations],[data-view=customer-portal]) svg{color:var(--nav-teal)}
+html[data-crm-theme] .workspace .sidebar .nav-item:is([data-view=assistant],[data-view=payments],[data-view=accounting],[data-view=reports],[data-view=pdf-designs]) svg{color:var(--nav-violet)}
+html[data-crm-theme] .workspace .sidebar .nav-item:is([data-view=campaigns],[data-view=templates],[data-view=documents],[data-view=employees]) svg{color:var(--nav-rose)}
+html[data-crm-theme] .workspace .sidebar .nav-item.active svg{color:var(--ui-active-text)}
+html[data-crm-theme] .workspace .sidebar .nav-item.active{box-shadow:inset 3px 0 var(--desk-green)}
+html[data-crm-theme] .workspace .sidebar nav{scrollbar-width:thin;overscroll-behavior:contain}
+}
