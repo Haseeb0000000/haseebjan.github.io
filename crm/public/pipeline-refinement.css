@@ -10,7 +10,7 @@ html[data-crm-theme=dark]{
  --pipeline-surface:#171e29;--pipeline-card:#222b39;--pipeline-line:#354354;
  --pipeline-muted:#aab8ca;--pipeline-target:#233e38;--pipeline-target-border:#70dfbd;
  --nav-blue:#79c6eb;--nav-gold:#e3b272;--nav-violet:#b8abf4;--nav-teal:#76d8bc;--nav-rose:#f1a2b5;
- --hh-shadow:0 8px 24px #05080d88,0 20px 38px #05080d55;
+ --hh-selected:#25483e;--hh-shadow:0 8px 24px #05080d88,0 20px 38px #05080d55;
 }
 html[data-crm-theme] .workspace .kanban.pipeline-board{display:grid;grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;overflow:visible;padding:0}
 html[data-crm-theme] #app .workspace .pipeline-stage{--stage-accent:var(--nav-blue);background:var(--pipeline-surface);border:1px solid var(--pipeline-line);border-top:3px solid var(--stage-accent);border-radius:10px;padding:12px;min-width:0;min-height:230px;transition:border-color .15s,background .15s}
