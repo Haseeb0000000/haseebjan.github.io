@@ -238,3 +238,8 @@ html[data-crm-theme] .workspace .itinerary-card .card-actions{grid-area:actions;
  html[data-crm-theme] .workspace .itinerary-card .card-actions{justify-content:flex-start}
 }
 }
+@media screen and (max-width:680px){
+ html[data-crm-theme] .workspace .toolbar .filter-label{flex:1 1 140px;max-width:100%;min-width:0;flex-wrap:wrap}
+ html[data-crm-theme] .workspace .filter-label .hh-field-control{min-width:0;max-width:100%;width:100%}
+ html[data-crm-theme] .workspace .toolbar{flex-wrap:wrap;min-width:0}
+}
