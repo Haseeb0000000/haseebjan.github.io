@@ -24,6 +24,7 @@ export function validateEmployee(input){
 export function canViewSection(member,section){
  if(['overview','search'].includes(section))return member?.active!==false;
  if(['customers','pipeline'].includes(section))section='enquiries';
+ if(section==='catalog')section='templates';
  if(section==='calendar')return ['tasks','bookings','operations'].some(key=>canAccess(member,key));
  return canAccess(member,section);
 }
