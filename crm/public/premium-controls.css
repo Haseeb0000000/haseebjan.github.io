@@ -1,0 +1,108 @@
+/* Holiday Host's branded field system. Native state is retained for submission,
+   but dropdowns, date selection, month selection and messages are rendered in-app. */
+:root{--hh-field:#fff;--hh-surface:#fff;--hh-raised:#f1f5f3;--hh-text:#1e3731;--hh-muted:#5d7069;--hh-border:#cbd7d1;--hh-active:#176250;--hh-selected:#e0f0e6;--hh-action-text:#fff;--hh-error:#a83b32;--hh-shadow:0 15px 45px #142b3730}
+html[data-crm-theme=dark]{--hh-field:#141d27;--hh-surface:#1d2935;--hh-raised:#283745;--hh-text:#ecf1f6;--hh-muted:#a9b9c8;--hh-border:#405365;--hh-active:#75daba;--hh-selected:#25483f;--hh-action-text:#103126;--hh-error:#ffaea7;--hh-shadow:0 18px 45px #03070ab3}
+#editor:has(>.quote-document,>.itinerary-document){--hh-field:#fff;--hh-surface:#fff;--hh-raised:#f1f5f3;--hh-text:#1e3731;--hh-muted:#5d7069;--hh-border:#cbd7d1;--hh-active:#176250;--hh-selected:#e0f0e6;--hh-action-text:#fff;--hh-error:#a83b32;--hh-shadow:0 15px 45px #142b3730}
+.hh-native-state{position:absolute!important;inline-size:1px!important;block-size:1px!important;min-inline-size:0!important;min-block-size:0!important;padding:0!important;margin:0!important;border:0!important;opacity:0!important;clip-path:inset(50%)!important;pointer-events:none!important;overflow:hidden!important}
+.hh-field-control{position:relative;display:flex;flex-direction:column;min-width:0;width:100%;gap:4px;font-weight:500}
+.hh-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:42px;padding:10px 12px;min-width:0;border:1px solid var(--hh-border);border-radius:7px;background:var(--hh-field);color:var(--hh-text);font:500 14px/1.4 DM,'Segoe UI',Arial,sans-serif;text-align:left;transition:border-color .14s,background .14s;box-shadow:0 1px 2px #0001}
+.hh-trigger-value{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hh-trigger svg{color:var(--hh-muted);flex:0 0 17px;width:17px;height:17px;transition:transform .14s}
+.hh-trigger[role=combobox][aria-expanded=true] svg{transform:rotate(180deg)}
+.hh-trigger:hover:not(:disabled){border-color:var(--hh-active)}
+.hh-trigger:focus-visible,.hh-trigger[aria-expanded=true]{outline:2px solid var(--hh-active);outline-offset:1px;border-color:var(--hh-active)}
+.hh-trigger:disabled{opacity:.6;cursor:not-allowed}
+.hh-field-placeholder .hh-trigger-value{color:var(--hh-muted);font-weight:450}
+.hh-trigger[aria-invalid=true]{border-color:var(--hh-error)}
+.hh-field-error{font-size:12px;color:var(--hh-error);line-height:1.4}
+.hh-field-error[hidden]{display:none!important}
+.hh-popover{position:fixed;z-index:11000;background:var(--hh-surface);color:var(--hh-text);border:1px solid var(--hh-border);border-radius:11px;box-shadow:var(--hh-shadow);padding:6px;overflow:auto;overscroll-behavior:contain;font:500 14px/1.45 DM,'Segoe UI',Arial,sans-serif;max-width:calc(100vw - 24px);scrollbar-width:thin;scrollbar-color:var(--hh-border) transparent}
+.hh-popover button{font-family:inherit;min-width:0}
+.hh-popover-search{position:relative;display:flex;align-items:center;margin:3px 3px 7px;gap:8px}
+.hh-popover-search svg{position:absolute;left:11px;pointer-events:none;color:var(--hh-muted)}
+.hh-popover .hh-option-search{width:100%;min-height:40px;padding:9px 10px 9px 36px;border:1px solid var(--hh-border);border-radius:7px;background:var(--hh-field);color:var(--hh-text);font-size:14px}
+.hh-popover .hh-option-search::placeholder,.hh-popover .hh-calendar-input::placeholder{color:var(--hh-muted);opacity:1}
+.hh-option-list{display:flex;flex-direction:column;gap:2px;overflow:auto;max-height:330px;outline:none}
+.hh-option{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;min-height:40px;background:transparent;color:var(--hh-text);border:0;border-radius:6px;text-align:left;font-size:14px;font-weight:500}
+.hh-option-text{min-width:0;overflow-wrap:anywhere}
+.hh-option svg{flex:0 0 17px;color:var(--hh-active)}
+.hh-option[aria-selected=true]{background:var(--hh-selected);color:var(--hh-active);font-weight:650}
+.hh-option-active,.hh-option:hover:not(:disabled){background:var(--hh-raised);outline:1px solid var(--hh-border);outline-offset:-1px}
+.hh-option:disabled{opacity:.45;cursor:not-allowed}
+.hh-no-options{color:var(--hh-muted);padding:15px;font-size:13px;text-align:center}
+.hh-date-popover,.hh-month-popover{padding:12px}
+.hh-calendar-header{display:grid;grid-template-columns:34px 1fr 34px;gap:8px;align-items:center;margin-bottom:10px}
+.hh-calendar-nav,.hh-calendar-heading{display:grid;place-items:center;border:1px solid var(--hh-border);min-height:34px;background:var(--hh-field);color:var(--hh-text);border-radius:7px;font-weight:650;font-size:14px}
+.hh-calendar-heading{border-color:transparent;background:none}
+.hh-calendar-nav:hover,.hh-calendar-heading:hover{background:var(--hh-raised)}
+.hh-calendar-grid{display:grid;gap:4px;padding:0 0 10px}
+.hh-cal-days{grid-template-columns:repeat(7,minmax(0,1fr))}
+.hh-cal-months,.hh-cal-years{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.hh-weekday{display:grid;place-items:center;font-size:11px;font-weight:650;color:var(--hh-muted);padding:5px 0}
+.hh-date-day,.hh-month-option{display:grid;place-items:center;height:34px;border-radius:7px;border:1px solid transparent;background:none;color:var(--hh-text);font-size:13px;font-weight:550;font-variant-numeric:tabular-nums}
+.hh-month-option{height:46px}
+.hh-date-day:hover:not(:disabled),.hh-month-option:hover:not(:disabled){background:var(--hh-raised);border-color:var(--hh-border)}
+.hh-date-outside{color:var(--hh-muted);opacity:.66}
+.hh-date-today{border-color:var(--hh-active);color:var(--hh-active)}
+.hh-date-selected,.hh-date-selected:hover:not(:disabled){color:var(--hh-action-text);background:var(--hh-active);border-color:var(--hh-active);font-weight:750;opacity:1}
+.hh-date-day:disabled,.hh-month-option:disabled{opacity:.28;cursor:not-allowed}
+.hh-calendar-manual{border-top:1px solid var(--hh-border);padding-top:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.hh-popover .hh-calendar-input{min-height:37px;border:1px solid var(--hh-border);background:var(--hh-field);color:var(--hh-text);border-radius:7px;padding:7px 9px;font-size:14px;font-variant-numeric:tabular-nums}
+.hh-calendar-apply{border-radius:7px;background:var(--hh-active);color:var(--hh-action-text);font-weight:700;padding:7px 12px}
+.hh-calendar-footer{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
+.hh-calendar-footer button{background:none;border:0;color:var(--hh-active);padding:8px 9px;font-size:13px;font-weight:650}
+.hh-calendar-footer button:disabled{opacity:.4;cursor:not-allowed}
+.hh-calendar-message{font-size:12px;color:var(--hh-error);margin-top:5px}
+.hh-popover :focus-visible{outline:2px solid var(--hh-active);outline-offset:1px}
+@media(max-width:680px){.hh-trigger{min-height:44px;font-size:14px}.hh-option{min-height:45px}.hh-date-day{height:36px}.hh-popover{overscroll-behavior:contain}.hh-field-control{min-width:0}}
+/* A high-resolution product UI: use local vector text/icons, restrained hierarchy and consistent rows. */
+@media screen{
+.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document)),.hh-message-dialog{font-family:DM,'Segoe UI',Arial,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.workspace .page-heading h1{font:700 28px/1.18 DM,'Segoe UI',Arial,sans-serif;letter-spacing:-.7px}
+.workspace .sidebar .nav-item{font:550 13px/1.35 DM,'Segoe UI',Arial,sans-serif;min-height:39px;border-radius:7px;padding:9px 11px}
+.workspace .sidebar .brand{font:750 16px/1.3 DM,'Segoe UI',Arial,sans-serif;letter-spacing:-.2px}
+.workspace .sidebar .brand small{font:450 11px/1.35 DM,'Segoe UI',Arial,sans-serif}
+.workspace .nav-group-toggle{font:650 11px/1.4 DM,'Segoe UI',Arial,sans-serif;letter-spacing:.025em;padding:7px 10px}
+.workspace .topbar{min-height:64px;padding:11px 24px}
+.workspace .breadcrumb{font-size:14px;font-weight:650}
+.workspace .panel,.workspace .record-card,.workspace .lead-worklist,.desk-metrics{border-radius:10px}
+.workspace .panel{padding:18px}
+.workspace .panel-heading h2{font:700 15px/1.4 DM,'Segoe UI',Arial,sans-serif}
+.workspace .panel-heading{padding-bottom:12px}
+.workspace .desk-metrics>button{padding:18px 20px}
+.workspace .desk-metrics>button strong{font-size:28px;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.workspace .lead-list-heading{font-size:12px;font-weight:650}
+.workspace .lead-list-row{padding-block:15px}
+.workspace .record-row{padding:12px 0}
+.workspace .row-body strong,.workspace .lead-name strong{font-size:14px;font-weight:650}
+.workspace .row-body small,.workspace .lead-list-row small{font-size:12px}
+.workspace .lead-summary-item>strong,.workspace .snapshot-totals strong,.workspace .stat>strong{font-variant-numeric:tabular-nums}
+.workspace .primary,.workspace .secondary,#editor:not(:has(>.quote-document,>.itinerary-document)) .primary,#editor:not(:has(>.quote-document,>.itinerary-document)) .secondary{font:650 13px/1.4 DM,'Segoe UI',Arial,sans-serif;min-height:40px;border-radius:7px;padding:9px 14px}
+.workspace .badge{font-size:11px;padding:4px 8px;line-height:1.4;letter-spacing:0}
+#editor:not(:has(>.quote-document,>.itinerary-document)){border-radius:15px;padding:24px;max-height:92dvh}
+#editor:not(:has(>.quote-document,>.itinerary-document)) .dialog-heading h2{font:700 25px/1.25 DM,'Segoe UI',Arial,sans-serif;letter-spacing:-.45px}
+#editor:not(:has(>.quote-document,>.itinerary-document)) .dialog-heading .eyebrow{font:600 10px/1.4 DM,'Segoe UI',Arial,sans-serif;letter-spacing:.07em;color:var(--hh-muted)}
+#editor:not(:has(>.quote-document,>.itinerary-document)) label,.workspace label{font-size:13px;font-weight:600;line-height:1.45;gap:7px}
+#editor:not(:has(>.quote-document,>.itinerary-document)) :is(input:not(.hh-native-state),textarea),.workspace :is(input:not(.hh-native-state),textarea){font-size:14px;border-radius:7px}
+#editor:not(:has(>.quote-document,>.itinerary-document)) .form-grid{gap:16px 19px}
+#editor #itinerary-form .studio-section-nav{padding:12px 0;gap:6px;flex-wrap:wrap}
+#editor #itinerary-form .studio-section-nav>.secondary{font-size:12px;font-weight:600}
+#editor #itinerary-form .day-editor{border-radius:10px;padding:18px}
+#editor #itinerary-form .day-editor-heading{padding:12px}
+#editor #itinerary-form .dialog-actions,#editor #record-form .dialog-actions{position:sticky;bottom:0;padding:12px 0;box-shadow:0 -9px 15px #00000015}
+.workspace input[type=number],#editor input[type=number]{appearance:textfield;-moz-appearance:textfield;font-variant-numeric:tabular-nums}
+.workspace input[type=number]::-webkit-inner-spin-button,.workspace input[type=number]::-webkit-outer-spin-button,#editor input[type=number]::-webkit-inner-spin-button,#editor input[type=number]::-webkit-outer-spin-button{appearance:none;margin:0}
+.workspace input[type=file]::file-selector-button,#editor input[type=file]::file-selector-button{border:1px solid var(--hh-border);border-radius:6px;background:var(--hh-raised);color:var(--hh-text);font-weight:650;padding:7px 10px;margin-inline-end:10px;cursor:pointer}
+@media(max-width:680px){.workspace .page-heading h1{font-size:24px}.workspace .topbar{padding:8px 10px;min-height:58px}.workspace .panel{padding:14px}.workspace .desk-metrics>button{padding:14px 12px}.workspace .desk-metrics>button strong{font-size:23px}#editor:not(:has(>.quote-document,>.itinerary-document)){padding:17px;max-height:94dvh}#editor:not(:has(>.quote-document,>.itinerary-document)) .dialog-heading h2{font-size:23px}#editor #itinerary-form .day-editor{padding:12px}.workspace .primary,.workspace .secondary{min-height:40px;padding:8px 11px}}
+}
+@media print{.hh-popover,.hh-field-control,.hh-message-dialog{display:none!important}}
+.hh-message-dialog{color:var(--hh-text);background:var(--hh-surface);border:1px solid var(--hh-border);border-radius:14px;width:min(460px,calc(100vw - 28px));max-height:90dvh;padding:25px;box-shadow:var(--hh-shadow)}
+.hh-message-dialog::backdrop{background:#050c18a8;backdrop-filter:blur(2px)}
+.hh-message-form{display:grid;gap:14px}
+.hh-message-title{font:700 21px/1.3 DM,'Segoe UI',Arial,sans-serif;letter-spacing:-.25px;margin:0;color:var(--hh-text)}
+.hh-message-description{font-size:14px;line-height:1.6;color:var(--hh-muted);margin:0}
+.hh-message-input{background:var(--hh-field);color:var(--hh-text);border:1px solid var(--hh-border);border-radius:7px}
+.hh-message-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:8px}
+.hh-message-actions .primary,.hh-message-actions .secondary{border-radius:7px;min-height:40px;padding:9px 15px;font-weight:650}
+.hh-message-actions .primary{background:var(--hh-active);border-color:var(--hh-active);color:var(--hh-action-text)}
+.hh-message-actions .secondary{background:var(--hh-raised);border-color:var(--hh-border);color:var(--hh-text)}
