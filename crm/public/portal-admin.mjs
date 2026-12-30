@@ -1,3 +1,4 @@
+import {confirmAction,requestText} from './premium-messages.mjs';
 import {voucherReadiness,checklistKey} from './operations-domain.mjs';
 import {renderPortal} from './portal-view.mjs';
 export function createPortalAdmin({data,api,demo,escape:e,header,toast}){
@@ -29,7 +30,7 @@ export function createPortalAdmin({data,api,demo,escape:e,header,toast}){
    const review=$('#portal-review');
    let generation=0;
    root.onchange=event=>{if(event.target.id==='portal-booking'){const p=$('#portal-payments');p.disabled=!event.target.value;if(p.disabled)p.checked=false;updateVouchers();}generation++;review.replaceChildren();};
-   $('#portal-revoke')?.addEventListener('click',async()=>{if(!confirm('Revoke this link immediately?'))return;try{await call(id,'revoke');toast('Link revoked.');await changeLead();}catch(err){toast(err.message);}});
+   $('#portal-revoke')?.addEventListener('click',async()=>{if(!await confirmAction('Revoke this link immediately?'))return;try{await call(id,'revoke');toast('Link revoked.');await changeLead();}catch(err){toast(err.message);}});
    $('#portal-preview').addEventListener('click',async event=>{
     const button=event.currentTarget,g=++generation;button.disabled=true;review.textContent='Preparing preview…';
     try{
