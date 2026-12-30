@@ -1,7 +1,7 @@
 import {voucherReadiness,checklistKey} from './operations-domain.mjs';
 import {renderPortal} from './portal-view.mjs';
 export function createPortalAdmin({data,api,demo,escape:e,header,toast}){
- const render=()=>header('Customer portal','Share approved itineraries, quotes, bookings, payment totals and guest vouchers. Only you can create or revoke links.')+
+ const render=()=>header('Customer portal','Manage private customer sharing links for approved trip records.')+
  '<div class="portal-admin-panel" id="portal-admin"><label>Customer / lead<select id="portal-lead"><option value="">Choose a lead</option>'+data().enquiries.map(r=>'<option value="'+e(r.id)+'">'+e(r.name)+' · '+e(r.destination)+'</option>').join('')+'</select></label><div id="portal-controls"><p>Choose a lead to see shareable records.</p></div></div>';
  const $=s=>document.querySelector(s);
  const call=(id,action,input={})=>api('customer-portal/'+id+'/'+action,{method:'POST',body:JSON.stringify(input)});

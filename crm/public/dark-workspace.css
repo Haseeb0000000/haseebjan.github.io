@@ -1,0 +1,120 @@
+/* Internal CRM only. Customer portal and printed documents retain their original styles. */
+@media screen {
+html[data-crm-theme="dark"] {
+  color-scheme: dark;
+  --desk-bg:#10161d; --desk-ink:#e4eaf0; --desk-muted:#a6b2bf; --desk-line:#303d49;
+  --desk-green:#53c6a2; --desk-surface:#19232d; --desk-raised:#202d39;
+  --desk-field:#121b24; --desk-nav:#141e27; --desk-hover:#263645;
+  --desk-accent:#79dbbb; --desk-subtle:#9baabb; --desk-focus:#83dbbc;
+  --ink:#e4eaf0; --muted:#a6b2bf; --line:#303d49; --paper:#19232d; --canvas:#10161d; --brand:#53c6a2;
+}
+html[data-crm-theme="dark"] body{background:var(--desk-bg);color:var(--desk-ink)}
+html[data-crm-theme="dark"] .workspace{background:var(--desk-bg);color:var(--desk-ink);font-family:DM,'Segoe UI',Arial,sans-serif}
+html[data-crm-theme="dark"] .workspace .sidebar{background:var(--desk-nav);border-color:var(--desk-line);color:var(--desk-ink)}
+html[data-crm-theme="dark"] .workspace .sidebar .brand{color:#f0f5fa}
+html[data-crm-theme="dark"] .workspace-logo{background:#f5f8f7;padding:3px;border-radius:6px}
+html[data-crm-theme="dark"] .workspace .sidebar .brand small{color:var(--desk-muted)}
+html[data-crm-theme="dark"] .workspace .sidebar nav{scrollbar-color:#415667 transparent}
+html[data-crm-theme="dark"] .workspace .nav-group{border-color:var(--desk-line)}
+html[data-crm-theme="dark"] .workspace .nav-group-toggle{color:#9babbc}
+html[data-crm-theme="dark"] .workspace .nav-group-toggle:hover{background:var(--desk-hover);color:#edf4fa}
+.workspace .sidebar .nav-item{width:100%;justify-content:flex-start}
+html[data-crm-theme="dark"] .workspace .sidebar .nav-item{color:#c1cdd8}
+html[data-crm-theme="dark"] .workspace .sidebar .nav-item svg{color:#98adbb}
+html[data-crm-theme="dark"] .workspace .sidebar .nav-item:hover{background:var(--desk-hover);color:#fff}
+html[data-crm-theme="dark"] .workspace .sidebar .nav-item.active{color:#9ee6cc;background:#203e3c;box-shadow:inset 3px 0 var(--desk-green)}
+html[data-crm-theme="dark"] .workspace .sidebar .nav-item.active svg{color:var(--desk-accent)}
+html[data-crm-theme="dark"] .workspace .sidebar-bottom{border-color:var(--desk-line);color:#cbd5df}
+html[data-crm-theme="dark"] .workspace .sidebar-bottom small{color:var(--desk-subtle)}
+html[data-crm-theme="dark"] .workspace .sidebar-bottom .icon-button{color:#aebdcc}
+html[data-crm-theme="dark"] .workspace .workspace-body{background:var(--desk-bg)}
+html[data-crm-theme="dark"] .workspace .topbar{background:var(--desk-nav);border-color:var(--desk-line)}
+html[data-crm-theme="dark"] .workspace .breadcrumb{color:#d4e0e9}
+html[data-crm-theme="dark"] .workspace .breadcrumb>span{color:#8699a8}
+html[data-crm-theme="dark"] .workspace .topbar .today{color:var(--desk-muted)}
+html[data-crm-theme="dark"] .workspace .workspace-footer{border-color:var(--desk-line);color:var(--desk-subtle)}
+.theme-control{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding:9px 10px;margin:5px 0 8px;border:1px solid var(--desk-line);border-radius:6px;background:transparent;color:var(--desk-ink);font-size:12px;text-align:left;min-height:35px}
+.theme-control span{display:flex;gap:7px;align-items:center}.theme-control svg{width:15px;height:15px}
+html[data-crm-theme="dark"] .theme-control:hover{background:var(--desk-hover)}
+html[data-crm-theme="light"] .theme-control:hover{background:#edf3ef}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(p,small,.fine,.desk-empty,.lead-meta,.lead-assignee,.worklist-footer,.card-details,.lead-profile-top,.studio-status,.document-type,.route-preview,.detail-list dt,.agenda-row time,.filter-label,.report-row>span,.calendar-weekday,.calendar-day small,.snapshot-totals span,.ops-readiness span,.desk-travel-details dt,.conversation-item time,.qualification-list small,.conversation-timeline time){color:var(--desk-muted)}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(h1,h2,h3,h4,.row-body strong,.lead-name strong,.desk-document-row strong,.detail-list dd){color:var(--desk-ink)}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.panel,.record-card,.stat,.lead-worklist,.login-card,.desk-metrics,.desk-metrics>button,.lead-summary-item,.package-card,.kanban-card,.calendar-day,.allocation-day,.record-grid>.booking-row,.desk-reminders button,.pipeline button){background:var(--desk-surface);border-color:var(--desk-line);color:var(--desk-ink);box-shadow:none}
+html[data-crm-theme="dark"] .workspace :is(.desk-metrics>button:hover,.stat:hover,.lead-list-row:hover,.calendar-day:hover,.allocation-day:hover,.record-row:hover,.desk-reminders button:hover,.pipeline button:hover){background:var(--desk-hover)}
+html[data-crm-theme="dark"] .workspace :is(.desk-metrics>button>span:first-child,.stat>span,.metric-arrow,.lead-list-heading,.lead-name small){color:var(--desk-muted)}
+html[data-crm-theme="dark"] .workspace :is(.lead-list-heading,.worklist-footer,.snapshot-totals>div,.calendar-summary>div,.kanban-column,.record-grid>.booking-row,.booking-row,.ops-readiness>div,.calendar-upcoming,.package-card-heading){background:var(--desk-raised);border-color:var(--desk-line);color:var(--desk-ink)}
+html[data-crm-theme="dark"] :is(.workspace,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.panel-heading,.record-row,.task-row,.booking-row,.lead-list-row,.worklist-toolbar,.lead-actions,.lead-notes,.lead-section-links,.desk-document-row,.conversation-item,.qualification-list li,.history-item,.agenda-row,.report-row,.snapshot-grid>div+div,.card-details,.ops-checklist>div,.ops-service-fields details,.package-card details,.accounting-table th,.accounting-table td,.permission-list>label){border-color:var(--desk-line)}
+html[data-crm-theme="dark"] :is(.workspace,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.optional-details,.route-library,.day-editor,.ai-studio-panel,.rate-cost-panel,.seasonal-rate,.permission-list,.ops-service-fields,.portal-admin-panel,.bulk-lead-bar,.setup-note,.ai-callout,.quote-calculation,.studio-intro,.login-card,.accounting-table th){background:var(--desk-raised);border-color:var(--desk-line);color:var(--desk-ink)}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.primary){background:var(--desk-green);border:1px solid var(--desk-green);color:#09271e;font-weight:700;box-shadow:none}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) .primary:hover:not(:disabled){background:#83e2c2;border-color:#83e2c2}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.secondary){background:var(--desk-raised);border:1px solid #415263;color:#dbe8ef;box-shadow:none}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.secondary,.icon-button):hover:not(:disabled){background:var(--desk-hover);color:#f4f9fc;border-color:#687d90}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.text-button,.lead-meta a,.lead-section-links>a,.desk-reminders button strong,.ops-voucher-ready,.quote-total,.quote-calculation strong,.stat>strong,.snapshot-totals strong,.ops-readiness strong,.optional-details summary,.pipeline strong){color:var(--desk-accent)}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.icon-button,.lead-name,.row-body,.login-features,.lead-section-links>a){color:var(--desk-ink)}
+html[data-crm-theme="dark"] .workspace .lead-section-links>a:is(:hover,:focus){background:var(--desk-hover);color:var(--desk-accent);border-color:var(--desk-green)}
+html[data-crm-theme="dark"] :is(.workspace,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.avatar,.sidebar-bottom .avatar,.kanban-column>h2>span){background:#263e4d;color:#c6e3e8}
+html[data-crm-theme="dark"] :is(.workspace,#editor:not(:has(>.quote-document,>.itinerary-document))) .badge{background:#2a3847;color:#cbd9e6;border:1px solid #415364}
+html[data-crm-theme="dark"] :is(.workspace,#editor:not(:has(>.quote-document,>.itinerary-document))) .badge.green{background:#1c4136;color:#a0e7c4;border-color:#38634e}
+html[data-crm-theme="dark"] :is(.workspace,#editor:not(:has(>.quote-document,>.itinerary-document))) .badge.amber{background:#49391f;color:#f2d293;border-color:#715834}
+html[data-crm-theme="dark"] :is(.workspace,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.error,.danger,.overdue){color:#ffaaa0}
+html[data-crm-theme="dark"] :is(.workspace,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.priority-dot,.eyebrow,.document-type){color:#e5bd87}
+html[data-crm-theme="dark"] .workspace :is(.lead-next,.lead-summary-item.selected,.pipeline button.selected,.calendar-day[aria-pressed=true],.allocation-day.chosen,.calendar-controls button[aria-pressed=true],[data-account=tab][aria-pressed=true]){background:#203b38;color:#b6eed7;border-color:#477a67;box-shadow:none}
+html[data-crm-theme="dark"] .workspace .lead-next{border-left:3px solid var(--desk-green)}
+html[data-crm-theme="dark"] .workspace .lead-next>div:first-child>span{color:#b4c9c4}
+html[data-crm-theme="dark"] :is(.workspace,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.qualification-list .is-complete,.ops-checklist [data-state=Done]){color:#85e3ba}
+html[data-crm-theme="dark"] :is(.workspace,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.qualification-list span,.conversation-timeline){border-color:#405c56;color:#a9b8c3}
+html[data-crm-theme="dark"] :is(.workspace,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.duplicate-hint,.demo-banner,.ops-checklist [data-state=Issue]){background:#482f27;border-color:#765440;color:#f3cba8}
+html[data-crm-theme="dark"] .workspace :is(.ops-trip-title>span,.ops-checklist strong){background:#2c3a47;color:#d0dce6}
+html[data-crm-theme="dark"] .workspace :is(.segmented,.calendar-mode-controls,.calendar-month-controls){background:#101922;color:var(--desk-muted)}
+html[data-crm-theme="dark"] .workspace :is(.segmented>button,.segmented span){color:var(--desk-muted)}
+html[data-crm-theme="dark"] .workspace .segmented>button.selected{background:#304353;color:#e4f0f4;box-shadow:none}
+html[data-crm-theme="dark"] .workspace .calendar-day.outside{background:#141e28;color:#8293a5}
+html[data-crm-theme="dark"] .workspace .calendar-day.is-today .calendar-number{background:#2e755e;color:#fff}
+html[data-crm-theme="dark"] .workspace .cal-type{background:#2b4256;color:#d5e9fb}
+html[data-crm-theme="dark"] .workspace .cal-type[data-kind="Arrival"]{background:#23483a;color:#a5e6c1}
+html[data-crm-theme="dark"] .workspace .cal-type[data-kind="Follow-up"]{background:#483b24;color:#f4d79b}
+html[data-crm-theme="dark"] .workspace .cal-type[data-kind="Arrangement"]{background:#2d3d63;color:#c8d7ff}
+html[data-crm-theme="dark"] .workspace .cal-type[data-kind="Document"]{background:#483451;color:#e4c5f5}
+html[data-crm-theme="dark"] .workspace .cal-type[data-kind="Payment"]{background:#334d49;color:#a9e2d6}
+html[data-crm-theme="dark"] .workspace :is(progress,.progress-track){background:#2b3945;color:#53c6a2;accent-color:#53c6a2}
+html[data-crm-theme="dark"] .workspace progress::-webkit-progress-bar{background:#2b3945}
+html[data-crm-theme="dark"] .workspace progress::-webkit-progress-value{background:#53c6a2}
+html[data-crm-theme="dark"] .workspace progress::-moz-progress-bar{background:#53c6a2}
+html[data-crm-theme="dark"] .workspace .task-check{background:#15212a;border-color:#657b8a;color:#fff}
+html[data-crm-theme="dark"] .workspace .task-check.done{background:#3e957a;border-color:#5cb99a}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) label{color:#d6e0e8;font-size:12px;font-weight:600}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(input,select,textarea){color-scheme:dark;background:var(--desk-field);color:#e7edf4;border:1px solid #405263;border-radius:6px;box-shadow:none;accent-color:var(--desk-green);font-size:14px}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(input::placeholder,textarea::placeholder){color:#93a4b5;opacity:1}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(input,select,textarea):focus{border-color:var(--desk-green);outline:2px solid #53c6a255;outline-offset:1px}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(input,select,textarea):disabled{background:#1a2731;color:#8c9ba8;cursor:not-allowed;opacity:1}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(input[type=checkbox],input[type=radio]){accent-color:var(--desk-green)}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) .consent input:checked{background:#3c9e82;border-color:#67cdaf}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) select:not([multiple]){appearance:none;padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,#aebfcf 50%),linear-gradient(135deg,#aebfcf 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) select option{background:#19232d;color:#e4eaf0}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) input[type=date]{font-variant-numeric:tabular-nums;min-height:42px;cursor:pointer}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) input[type=date]::-webkit-calendar-picker-indicator{opacity:.9;cursor:pointer;padding:3px}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(button,a):focus-visible{outline:2px solid var(--desk-focus);outline-offset:3px}
+html[data-crm-theme="dark"] #editor:not(:has(>.quote-document,>.itinerary-document)){color-scheme:dark;--line:var(--desk-line);--ink:var(--desk-ink);--muted:var(--desk-muted);background:var(--desk-surface);color:var(--desk-ink);border:1px solid #415263;box-shadow:0 20px 80px #0009}
+html[data-crm-theme="dark"] #editor::backdrop{background:#07101bc7;backdrop-filter:blur(3px)}
+html[data-crm-theme="dark"] #editor:not(:has(>.quote-document,>.itinerary-document)) :is(.dialog-heading,.dialog-actions){border-color:var(--desk-line)}
+html[data-crm-theme="dark"] #editor #itinerary-form :is(.studio-section-nav,.dialog-actions,.day-editor),html[data-crm-theme="dark"] #editor #record-form .dialog-actions{background:var(--desk-surface);border-color:var(--desk-line)}
+html[data-crm-theme="dark"] #editor #itinerary-form .day-editor-heading{background:var(--desk-raised)}
+html[data-crm-theme="dark"] #editor :is(.day-number,.wizard-track .active){background:#244a40;color:#b2ead6;border-color:#4f8c78}
+html[data-crm-theme="dark"] #editor .wizard-track span:not(.active){background:#252f3c;color:#b5c5d4;border-color:var(--desk-line)}
+html[data-crm-theme="dark"] #editor .ai-studio-panel summary>span{color:#a3b7c4}
+html[data-crm-theme="dark"] .workspace .assistant-output pre{color:#d4dfe8}
+html[data-crm-theme="dark"] :is(.workspace,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.search>span,.insight-list,.insight-list li){color:var(--desk-muted)}
+html[data-crm-theme="dark"] .login-intro .brand-icon{background-color:#f7f8f7;border-radius:10px}
+html[data-crm-theme="dark"] .login-bottom{color:var(--desk-muted);border-color:var(--desk-line)}
+html[data-crm-theme="dark"] .login :is(.eyebrow,.login-features span:before){color:var(--desk-accent)}
+html[data-crm-theme="dark"] .skip,html[data-crm-theme="dark"] #toast{background:#243c46;color:#f0f6fa;border:1px solid #4f6c78}
+html[data-crm-theme="dark"] .workspace .mobile-nav{background:#141e27f5;border-color:var(--desk-line)}
+html[data-crm-theme="dark"] .workspace .mobile-nav button{color:#9eafbf}
+html[data-crm-theme="dark"] .workspace .mobile-nav button[aria-current=page]{color:var(--desk-accent)}
+/* Keep all document previews on white, including nested design samples. */
+html[data-crm-theme="dark"] #editor:has(>.quote-document,>.itinerary-document){color-scheme:light;background:#fff;color:#243c38;--ink:#19363d;--muted:#607078;--line:#dce2e1;--brand:#176b5b;--paper:#fff}
+html[data-crm-theme="dark"] #editor .design-sample{color-scheme:light;background:#fff;color:#243c38;--ink:#19363d;--muted:#607078;--line:#dce2e1;--brand:#176b5b}
+html[data-crm-theme="dark"] #editor:not(:has(>.quote-document,>.itinerary-document)) .design-sample :is(h1,h2,h3,h4){color:#243c38}
+html[data-crm-theme="dark"] #editor:not(:has(>.quote-document,>.itinerary-document)) .design-sample :is(p,small,figcaption){color:#607078}
+}
+@media print{html{color-scheme:light!important}body{background:#fff!important;color:#243c38!important}#editor{background:#fff!important;color:#243c38!important;--ink:#19363d;--muted:#607078;--line:#dce2e1;--brand:#176b5b}}
