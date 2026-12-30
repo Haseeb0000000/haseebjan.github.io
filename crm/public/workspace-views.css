@@ -76,3 +76,17 @@
 .studio-section-nav .secondary{font-size:11px;min-height:38px;padding:8px 12px}
 #studio-traveller,#studio-route,#studio-days,#studio-terms,#studio-ai{scroll-margin-top:12px}
 @media(max-width:660px){.package-toolbar,.package-grid{grid-template-columns:1fr}.package-card{padding:15px}.studio-section-nav .secondary{min-height:44px;flex:1 1 42%}}
+/* Holiday Host document presentation presets — customer content stays identical. */
+.document-style-picker{max-width:245px;margin:0 0 18px auto;font-size:12px}
+[data-document-style="classic"] .itinerary-document-brand{border-bottom:2px solid #263a4d;padding-bottom:14px}
+[data-document-style="classic"] .printed-day{border-radius:0;border-left:3px solid #263a4d;background:#fff}
+[data-document-style="classic"] .day-number,[data-document-style="classic"] .printed-day>div>span{color:#263a4d}
+[data-document-style="compact"] .printed-day{padding:10px 0;margin:0;background:transparent;border:0;border-bottom:1px solid #d7dfda;border-radius:0}
+[data-document-style="compact"] .printed-day h3{font-size:15px;margin:4px 0}
+[data-document-style="compact"] .printed-day p{margin:4px 0;font-size:12px}
+[data-document-style="compact"] .printed-day dl{margin:5px 0;gap:6px}
+#studio-import .form-grid>button,#studio-terms>button,.day-editor .form-grid>button{align-self:end;min-height:44px}
+.day-editor-heading>div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+#studio-import{scroll-margin-top:12px}
+@media print{[data-document-style]{print-color-adjust:exact;-webkit-print-color-adjust:exact}.document-style-picker{display:none!important}}
+@media(max-width:660px){.day-editor-heading>div{justify-content:flex-start}.day-editor-heading{align-items:flex-start;flex-wrap:wrap}.day-editor-heading .secondary{min-height:40px}.document-style-picker{max-width:100%;margin-left:0}}
