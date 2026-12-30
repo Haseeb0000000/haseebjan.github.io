@@ -1,3 +1,4 @@
+import {validatePdfDesign} from './enhancements-domain.mjs';
 import {validateCatalog} from './catalog-domain.mjs';
 import {validateServiceDetails} from './operations-domain.mjs';
 import {validateAccounting} from './accounting-domain.mjs';
@@ -18,7 +19,7 @@ export function validateExtended(type,r){
  if(type==='documents'){required('enquiryId','Customer');required('title','Document title');if(!['Requested','Received','Verified','Expired'].includes(r.status))throw Error('Choose a document status.');}
  if(type==='interactions'){required('enquiryId','Customer');required('body','Conversation note');required('date','Conversation date');}
  if(type==='campaigns'){required('title','Campaign title');required('body','Message draft');if(!['Draft','Approved','Sent manually'].includes(r.status))throw Error('Choose a campaign status.');}
- if(type==='templates'){required('title','Template title');required('body','Template content');validateCatalog(r);}
+ if(type==='templates'){required('title','Template title');required('body','Template content');validateCatalog(r);validatePdfDesign(r);}
  if(type==='settings'){required('businessName','Business name');if(!Number.isInteger(Number(r.followupDays))||Number(r.followupDays)<1||Number(r.followupDays)>30)throw Error('Follow-up interval must be 1–30 days.');}
  if(type==='activity')throw Error('Activity history is read-only.');
  for(const key of ['date','due','expiry','validUntil','start'])if(r[key]&&!validDate(r[key]))throw Error('Enter a valid date.');
