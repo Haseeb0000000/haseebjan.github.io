@@ -92,6 +92,7 @@ document.addEventListener('click',async event=>{const target=event.target.closes
  if(target.dataset.edit){openEditor(target.dataset.edit,target.dataset.id);return}
  if(target.dataset.ai){view='assistant';render();$('#assistant-form').elements.action.value=target.dataset.ai;$('#assistant-form').elements.enquiryId.value=target.dataset.id;window.scrollTo(0,0);return}
  const action=target.dataset.action;
+ if(action==='open-booking-portal'){if(accessMember()?.role!=='owner'||demo)return toast('Only the live owner can share customer links.');const b=data.bookings.find(x=>x.id===target.dataset.booking);if(!b||!['Confirmed','Travelling','Completed'].includes(b.status))return toast('Choose a confirmed booking.');view='customer-portal';render();portalAdmin.open(b.enquiryId,b.id);window.scrollTo(0,0);return;}
  if(action==='retry')return boot();
  if(action==='recover-password')return recoverPassword();
  if(action==='demo'){demo=true;user={email:'Sample workspace'};data=demoData();view='overview';render()}
