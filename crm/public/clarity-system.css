@@ -204,3 +204,37 @@ html[data-crm-theme] .hh-message-dialog .hh-message-description{font-size:15px}
 }
 @media(max-width:360px){html[data-crm-theme] .workspace .mobile-nav{gap:2px;padding-inline:5px}html[data-crm-theme] .workspace .mobile-nav button{font-size:11px}}
 }
+/* Responsive control groups: custom widgets must not stretch a desktop toolbar. */
+@media screen{
+html[data-crm-theme] .workspace .worklist-toolbar{align-items:center;gap:12px;padding:14px 16px}
+html[data-crm-theme] .workspace .worklist-toolbar .segmented{flex:0 0 auto;align-self:center}
+html[data-crm-theme] .workspace .lead-controls{display:grid;grid-template-columns:minmax(160px,1.3fr) minmax(120px,.85fr) minmax(136px,.9fr);gap:8px;flex:1;max-width:650px;min-width:440px;align-items:center}
+html[data-crm-theme] .workspace .lead-controls .search{width:100%;min-width:0;max-width:none}
+html[data-crm-theme] .workspace .lead-controls .search input{padding-left:12px!important}
+html[data-crm-theme] .workspace .lead-controls .hh-field-control{width:100%;min-width:0}
+html[data-crm-theme] .workspace .lead-controls .hh-trigger{font-size:14px;padding-inline:10px}
+html[data-crm-theme] .workspace .filter-label{min-width:0}
+html[data-crm-theme] .workspace .filter-label .hh-field-control{flex:1;min-width:130px;width:auto}
+html[data-crm-theme] #editor .route-library{display:grid;grid-template-columns:minmax(180px,1fr) minmax(210px,1.1fr) auto;align-items:center;gap:12px}
+html[data-crm-theme] #editor .route-library>div{min-width:0}
+html[data-crm-theme] #editor .route-library strong{font-size:15px;font-weight:680}
+html[data-crm-theme] #editor .route-library .hh-field-control{min-width:0}
+html[data-crm-theme] #editor .route-library>.secondary{white-space:nowrap;align-self:center}
+html[data-crm-theme] .workspace .itinerary-grid{display:grid;grid-template-columns:1fr;gap:12px}
+html[data-crm-theme] .workspace .itinerary-card{display:grid;grid-template-columns:minmax(200px,1.15fr) minmax(175px,1fr) auto;grid-template-areas:"meta route actions" "title route actions" "person route actions";column-gap:20px;row-gap:5px;align-items:center;padding:18px 20px}
+html[data-crm-theme] .workspace .itinerary-card .card-top{grid-area:meta;justify-content:flex-start;gap:10px;margin:0}
+html[data-crm-theme] .workspace .itinerary-card h2{grid-area:title;font-size:18px;line-height:1.35;margin:0}
+html[data-crm-theme] .workspace .itinerary-card>p:not(.route-preview){grid-area:person;margin:0;color:var(--desk-muted)}
+html[data-crm-theme] .workspace .itinerary-card .route-preview{grid-area:route;border-inline-start:1px solid var(--desk-line);padding-inline-start:15px;margin:0;line-height:1.6}
+html[data-crm-theme] .workspace .itinerary-card .card-actions{grid-area:actions;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:1100px){html[data-crm-theme] .workspace .lead-controls{max-width:none;flex:1 1 100%}html[data-crm-theme] .workspace .itinerary-card{grid-template-columns:minmax(150px,1fr) minmax(150px,1fr);grid-template-areas:"meta meta" "title route" "person route" "actions actions";row-gap:9px}}
+@media(max-width:680px){
+ html[data-crm-theme] .workspace .lead-controls{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;width:100%}
+ html[data-crm-theme] .workspace .lead-controls .search{grid-column:1/-1}
+ html[data-crm-theme] #editor .route-library{grid-template-columns:1fr;gap:10px}
+ html[data-crm-theme] #editor .route-library>.secondary{width:100%}
+ html[data-crm-theme] .workspace .itinerary-card{grid-template-columns:1fr;grid-template-areas:"meta" "title" "person" "route" "actions";gap:10px;padding:16px}
+ html[data-crm-theme] .workspace .itinerary-card .route-preview{border-inline-start:0;border-top:1px solid var(--desk-line);padding:10px 0 0}
+ html[data-crm-theme] .workspace .itinerary-card .card-actions{justify-content:flex-start}
+}
+}
