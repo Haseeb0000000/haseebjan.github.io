@@ -51,12 +51,13 @@ function commit(s,value){
 function position(){
  if(!current)return;const {popup,trigger}=current;if(!trigger.isConnected){close(false);return;}
  const a=trigger.getBoundingClientRect(),w=window.visualViewport?.width||innerWidth,h=window.visualViewport?.height||innerHeight;
- if(a.bottom<0||a.top>h){close(false);return;}
- const width=Math.min(w-24,Math.max(a.width,current.kind==='select'?230:334)),maxHeight=Math.max(160,Math.min(420,h-24));
- popup.style.width=width+'px';popup.style.maxHeight=maxHeight+'px';popup.style.left=Math.max(12,Math.min(a.left,w-width-12))+'px';
- const want=popup.offsetHeight,below=h-a.bottom-10,above=a.top-10;
- const top=below>=Math.min(want,260)||below>=above?Math.min(a.bottom+6,h-12-Math.min(want,maxHeight)):Math.max(12,a.top-6-want);
- popup.style.top=Math.max(12,top)+'px';
+ if(a.bottom<0||a.top>h||a.right<0||a.left>w){close(false);return;}
+ const width=Math.max(0,Math.min(w-24,Math.max(a.width,current.kind==='select'?160:334)));
+ popup.style.width=width+'px';popup.style.maxHeight=Math.max(0,Math.min(420,h-24))+'px';popup.style.left=Math.max(12,Math.min(a.left,w-width-12))+'px';
+ const want=popup.offsetHeight,below=Math.max(0,h-a.bottom-18),above=Math.max(0,a.top-18),down=below>=want||below>=above;
+ popup.style.maxHeight=Math.min(420,down?below:above)+'px';
+ popup.style.top=(down?a.bottom+6:a.top-6-popup.offsetHeight)+'px';
+ popup.dataset.placement=down?'below':'above';
 }
 function open(s,initialKey){
  if(s.disabled)return;if(current?.source===s){close();return;}close(false);sync(s);
