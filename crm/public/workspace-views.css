@@ -90,3 +90,10 @@
 #studio-import{scroll-margin-top:12px}
 @media print{[data-document-style]{print-color-adjust:exact;-webkit-print-color-adjust:exact}.document-style-picker{display:none!important}}
 @media(max-width:660px){.day-editor-heading>div{justify-content:flex-start}.day-editor-heading{align-items:flex-start;flex-wrap:wrap}.day-editor-heading .secondary{min-height:40px}.document-style-picker{max-width:100%;margin-left:0}}
+.accounting-scroll{overflow-x:auto;max-width:100%}
+.accounting-table{border-collapse:collapse;width:100%;min-width:660px;font-size:13px}
+.accounting-table th,.accounting-table td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.accounting-table th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+.accounting-table td small{color:var(--muted);font-size:11px}
+[data-account="tab"][aria-pressed="true"]{background:var(--brand);color:white;border-color:var(--brand)}
+@media(max-width:660px){.accounting-table th,.accounting-table td{padding:9px 8px}.accounting-table{font-size:12px}}

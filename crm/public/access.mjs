@@ -1,6 +1,6 @@
 export const employeeModules=[['enquiries','Leads & customers'],['tasks','Follow-ups'],['quotes','Quotations — includes internal costing'],['bookings','Bookings'],['suppliers','Suppliers & rates'],['operations','Trip operations'],['itineraries','Itinerary studio'],['documents','Documents'],['templates','Templates'],['assistant','AI itinerary planning']];
 export const staffDefaults=Object.fromEntries(employeeModules.map(([key])=>[key,'edit']));
-const ownerOnly=new Set(['payments','campaigns','settings','reports','activity','employees']);
+const ownerOnly=new Set(['payments','accounting','campaigns','settings','reports','activity','employees']);
 export function moduleFor(type,row={}){return type==='documents'&&row.recordType==='travel-itinerary'?'itineraries':type==='interactions'?'enquiries':type;}
 export function canAccess(member,module,write=false){
  if(member?.active===false)return false;if(member?.role==='owner')return true;
@@ -27,3 +27,4 @@ export function canViewSection(member,section){
  if(section==='calendar')return ['tasks','bookings','operations'].some(key=>canAccess(member,key));
  return canAccess(member,section);
 }
+

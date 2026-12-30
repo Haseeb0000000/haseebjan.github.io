@@ -1,6 +1,7 @@
+import {validateAccounting} from './accounting-domain.mjs';
 import {validateItinerary,itineraryKind} from './sales-domain.mjs';
-export const extraTypes=['payments','operations','documents','interactions','campaigns','templates','settings','activity'];
-export const financeTypes=['payments','settings','campaigns'];
+export const extraTypes=['payments','accounting','operations','documents','interactions','campaigns','templates','settings','activity'];
+export const financeTypes=['payments','accounting','settings','campaigns'];
 export const editableBy=(role,type)=>type!=='activity'&&(!financeTypes.includes(type)||role==='owner');
 export function blankWorkspace(){return Object.fromEntries(['enquiries','tasks','quotes','bookings','suppliers',...extraTypes].map(t=>[t,[]]));}
 const number=x=>Number(x)||0;
@@ -8,6 +9,7 @@ export function paymentSummary(payments,booking){const rows=payments.filter(p=>p
 export function validDate(value){if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T12:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value;}
 export function validateExtended(type,r){
  const required=(key,label)=>{if(!String(r[key]||'').trim())throw Error(label+' is required.');};
+ if(type==='accounting')validateAccounting(r);
  if(type==='payments'){required('bookingId','Booking');required('reference','Payment reference');if(!['Customer receipt','Customer refund','Supplier payment'].includes(r.kind))throw Error('Choose a payment type.');if(!['Pending','Verified','Voided'].includes(r.status))throw Error('Choose a payment status.');if(!Number.isFinite(Number(r.amount))||Number(r.amount)<=0)throw Error('Enter a positive payment amount.');required('date','Payment date');if(r.status==='Verified'&&!r.checked)throw Error('Verify this transaction against your bank or payment provider.');}
  if(type==='operations'){required('bookingId','Booking');required('title','Arrangement');if(!['To arrange','Requested','Confirmed','Completed','Issue'].includes(r.status))throw Error('Choose an arrangement status.');if(r.status==='Confirmed'&&!String(r.confirmation||'').trim())throw Error('Add the supplier confirmation reference.');}
  if(type==='documents'&&r.recordType===itineraryKind)validateItinerary(r);
@@ -30,3 +32,4 @@ export function calendarIcs(events){const clean=v=>String(v).replaceAll('\\','\\
 export function parseCsv(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++}else quoted=!quoted;}else if(c===','&&!quoted){row.push(cell);cell='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(Boolean))rows.push(row);row=[];cell='';}else cell+=c;}if(quoted)throw Error('The CSV has an unfinished quoted value.');row.push(cell);if(row.some(Boolean))rows.push(row);if(rows.length<2)throw Error('Include a header and at least one customer row.');const headers=rows.shift().map(h=>h.replace(/^\uFEFF/,'').trim().toLowerCase());if(!headers.includes('name'))throw Error('The CSV needs a name column.');if(rows.length>50)throw Error('Import up to 50 rows at a time.');return rows.map((r,index)=>{const entry=Object.fromEntries(headers.map((h,i)=>[h,r[i]?.trim()||'']));return {name:entry.name,phone:entry.phone||'',email:entry.email||'',destination:entry.destination||'To discuss',start:entry.start||'',travellers:Number(entry.travellers||2),stage:'New',source:entry.source||'CSV import',notes:entry.notes||'',importRow:index+2};});}
 export function csvExport(rows,keys){const cell=v=>{let s=String(v??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};return [keys,...rows.map(r=>keys.map(k=>r[k]??''))].map(r=>r.map(cell).join(',')).join('\r\n');}
 export function eligibleAudience(data,audience){return customerGroups(data.enquiries).filter(e=>e.marketingConsent===true&&((audience==='Winter enquiries'&&/winter/i.test(e.trip||''))||(audience==='Past guests'&&data.bookings.some(b=>b.enquiryId===e.id&&b.status==='Completed'))||audience==='All opted-in customers'));}
+
