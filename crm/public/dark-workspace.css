@@ -39,9 +39,9 @@ html[data-crm-theme="dark"] .theme-control:hover{background:var(--desk-hover)}
 html[data-crm-theme="light"] .theme-control:hover{background:#edf3ef}
 html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(p,small,.fine,.desk-empty,.lead-meta,.lead-assignee,.worklist-footer,.card-details,.lead-profile-top,.studio-status,.document-type,.route-preview,.detail-list dt,.agenda-row time,.filter-label,.report-row>span,.calendar-weekday,.calendar-day small,.snapshot-totals span,.ops-readiness span,.desk-travel-details dt,.conversation-item time,.qualification-list small,.conversation-timeline time){color:var(--desk-muted)}
 html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(h1,h2,h3,h4,.row-body strong,.lead-name strong,.desk-document-row strong,.detail-list dd){color:var(--desk-ink)}
-html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.panel,.record-card,.lead-worklist,.login-card,.desk-metrics,.desk-metrics>button,.lead-summary-item,.package-card,.kanban-card,.calendar-day,.allocation-day,.record-grid>.booking-row,.desk-reminders button,.pipeline button){background:var(--desk-surface);border-color:var(--desk-line);color:var(--desk-ink);box-shadow:none}
-html[data-crm-theme="dark"] .workspace :is(.desk-metrics>button:hover,.lead-list-row:hover,.calendar-day:hover,.allocation-day:hover,.record-row:hover,.desk-reminders button:hover,.pipeline button:hover){background:var(--desk-hover)}
-html[data-crm-theme="dark"] .workspace :is(.desk-metrics>button>span:first-child,.metric-arrow,.lead-list-heading,.lead-name small){color:var(--desk-muted)}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.panel,.record-card,.stat,.lead-worklist,.login-card,.desk-metrics,.desk-metrics>button,.lead-summary-item,.package-card,.kanban-card,.calendar-day,.allocation-day,.record-grid>.booking-row,.desk-reminders button,.pipeline button){background:var(--desk-surface);border-color:var(--desk-line);color:var(--desk-ink);box-shadow:none}
+html[data-crm-theme="dark"] .workspace :is(.desk-metrics>button:hover,.stat:hover,.lead-list-row:hover,.calendar-day:hover,.allocation-day:hover,.record-row:hover,.desk-reminders button:hover,.pipeline button:hover){background:var(--desk-hover)}
+html[data-crm-theme="dark"] .workspace :is(.desk-metrics>button>span:first-child,.stat>span,.metric-arrow,.lead-list-heading,.lead-name small){color:var(--desk-muted)}
 html[data-crm-theme="dark"] .workspace :is(.lead-list-heading,.worklist-footer,.snapshot-totals>div,.calendar-summary>div,.kanban-column,.record-grid>.booking-row,.booking-row,.ops-readiness>div,.calendar-upcoming,.package-card-heading){background:var(--desk-raised);border-color:var(--desk-line);color:var(--desk-ink)}
 html[data-crm-theme="dark"] :is(.workspace,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.panel-heading,.record-row,.task-row,.booking-row,.lead-list-row,.worklist-toolbar,.lead-actions,.lead-notes,.lead-section-links,.desk-document-row,.conversation-item,.qualification-list li,.history-item,.agenda-row,.report-row,.snapshot-grid>div+div,.card-details,.ops-checklist>div,.ops-service-fields details,.package-card details,.accounting-table th,.accounting-table td,.permission-list>label){border-color:var(--desk-line)}
 html[data-crm-theme="dark"] :is(.workspace,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.optional-details,.route-library,.day-editor,.ai-studio-panel,.rate-cost-panel,.seasonal-rate,.permission-list,.ops-service-fields,.portal-admin-panel,.bulk-lead-bar,.setup-note,.ai-callout,.quote-calculation,.studio-intro,.login-card,.accounting-table th){background:var(--desk-raised);border-color:var(--desk-line);color:var(--desk-ink)}
@@ -49,7 +49,7 @@ html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-docum
 html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) .primary:hover:not(:disabled){background:#83e2c2;border-color:#83e2c2}
 html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.secondary){background:var(--desk-raised);border:1px solid #415263;color:#dbe8ef;box-shadow:none}
 html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.secondary,.icon-button):hover:not(:disabled){background:var(--desk-hover);color:#f4f9fc;border-color:#687d90}
-html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.text-button,.lead-meta a,.lead-section-links>a,.desk-reminders button strong,.ops-voucher-ready,.quote-total,.quote-calculation strong,.snapshot-totals strong,.ops-readiness strong,.optional-details summary,.pipeline strong){color:var(--desk-accent)}
+html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.text-button,.lead-meta a,.lead-section-links>a,.desk-reminders button strong,.ops-voucher-ready,.quote-total,.quote-calculation strong,.stat>strong,.snapshot-totals strong,.ops-readiness strong,.optional-details summary,.pipeline strong){color:var(--desk-accent)}
 html[data-crm-theme="dark"] :is(.workspace,.login,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.icon-button,.lead-name,.row-body,.login-features,.lead-section-links>a){color:var(--desk-ink)}
 html[data-crm-theme="dark"] .workspace .lead-section-links>a:is(:hover,:focus){background:var(--desk-hover);color:var(--desk-accent);border-color:var(--desk-green)}
 html[data-crm-theme="dark"] :is(.workspace,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.avatar,.sidebar-bottom .avatar,.kanban-column>h2>span){background:#263e4d;color:#c6e3e8}
@@ -69,7 +69,7 @@ html[data-crm-theme="dark"] .workspace :is(.segmented,.calendar-mode-controls,.c
 html[data-crm-theme="dark"] .workspace :is(.segmented>button,.segmented span){color:var(--desk-muted)}
 html[data-crm-theme="dark"] .workspace .segmented>button.selected{background:#304353;color:#e4f0f4;box-shadow:none}
 html[data-crm-theme="dark"] .workspace .calendar-day.outside{background:#141e28;color:#8293a5}
-html[data-crm-theme="dark"] .workspace .calendar-day.is-today .calendar-number{background:#41866f;color:#fff}
+html[data-crm-theme="dark"] .workspace .calendar-day.is-today .calendar-number{background:#2e755e;color:#fff}
 html[data-crm-theme="dark"] .workspace .cal-type{background:#2b4256;color:#d5e9fb}
 html[data-crm-theme="dark"] .workspace .cal-type[data-kind="Arrival"]{background:#23483a;color:#a5e6c1}
 html[data-crm-theme="dark"] .workspace .cal-type[data-kind="Follow-up"]{background:#483b24;color:#f4d79b}
@@ -103,6 +103,7 @@ html[data-crm-theme="dark"] #editor :is(.day-number,.wizard-track .active){backg
 html[data-crm-theme="dark"] #editor .wizard-track span:not(.active){background:#252f3c;color:#b5c5d4;border-color:var(--desk-line)}
 html[data-crm-theme="dark"] #editor .ai-studio-panel summary>span{color:#a3b7c4}
 html[data-crm-theme="dark"] .workspace .assistant-output pre{color:#d4dfe8}
+html[data-crm-theme="dark"] :is(.workspace,#editor:not(:has(>.quote-document,>.itinerary-document))) :is(.search>span,.insight-list,.insight-list li){color:var(--desk-muted)}
 html[data-crm-theme="dark"] .login-intro .brand-icon{background-color:#f7f8f7;border-radius:10px}
 html[data-crm-theme="dark"] .login-bottom{color:var(--desk-muted);border-color:var(--desk-line)}
 html[data-crm-theme="dark"] .login :is(.eyebrow,.login-features span:before){color:var(--desk-accent)}
@@ -113,7 +114,7 @@ html[data-crm-theme="dark"] .workspace .mobile-nav button[aria-current=page]{col
 /* Keep all document previews on white, including nested design samples. */
 html[data-crm-theme="dark"] #editor:has(>.quote-document,>.itinerary-document){color-scheme:light;background:#fff;color:#243c38;--ink:#19363d;--muted:#607078;--line:#dce2e1;--brand:#176b5b;--paper:#fff}
 html[data-crm-theme="dark"] #editor .design-sample{color-scheme:light;background:#fff;color:#243c38;--ink:#19363d;--muted:#607078;--line:#dce2e1;--brand:#176b5b}
-html[data-crm-theme="dark"] #editor .design-sample :is(h1,h2,h3,h4){color:#243c38}
-html[data-crm-theme="dark"] #editor .design-sample :is(p,small,figcaption){color:#607078}
+html[data-crm-theme="dark"] #editor:not(:has(>.quote-document,>.itinerary-document)) .design-sample :is(h1,h2,h3,h4){color:#243c38}
+html[data-crm-theme="dark"] #editor:not(:has(>.quote-document,>.itinerary-document)) .design-sample :is(p,small,figcaption){color:#607078}
 }
 @media print{html{color-scheme:light!important}body{background:#fff!important;color:#243c38!important}#editor{background:#fff!important;color:#243c38!important;--ink:#19363d;--muted:#607078;--line:#dce2e1;--brand:#176b5b}}
