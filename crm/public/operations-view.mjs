@@ -1,3 +1,4 @@
+import {createTripDesk} from './trip-desk.mjs';
 import {checklistKey,checklistItems,tripReadiness,voucherReadiness,voucherSnapshot,hotelKinds,transportKinds} from './operations-domain.mjs';
 const labels={propertyName:'Property',propertyAddress:'Address',serviceDate:'Service date',serviceEnd:'Check-out',serviceTime:'Pickup / service time (IST)',roomType:'Room category',roomCount:'Rooms',mealPlan:'Meals',pickupPoint:'Pickup point',dropPoint:'Drop-off point',driverName:'Driver',driverPhone:'Driver contact',vehicleType:'Vehicle',vehicleNumber:'Registration',serviceName:'Service'};
 export function renderVoucher(snapshot,e,{demo=false}={}){
@@ -11,10 +12,13 @@ export function operationFields(r,{field,memo}){
 export function createOperationsView(ctx,{button,can,card,bookingName,header,day}){
  const e=ctx.escape,d=()=>ctx.data();let selected='',filter='all',busy=false;
  const leadFor=b=>d().enquiries.find(l=>l.id===b?.enquiryId);
+ const desk=createTripDesk({...ctx,openServiceVoucher:voucher});
  function render(){
   const data=d(),bookings=data.bookings,b=bookings.find(x=>x.id===selected),rows=data.operations.filter(r=>!b||r.bookingId===b.id),readiness=b?tripReadiness(b,rows):null;
   if(selected&&!b)selected='';
   const options=bookings.map(x=>'<option value="'+e(x.id)+'" '+(selected===x.id?'selected':'')+'>'+e(bookingName(x.id)+' · '+x.status)+'</option>').join('');
+  if(b)return header('Trip operations','Manage this trip from one workspace.',can('operations')?button('+ Add arrangement','new','data-type="operations" data-booking="'+e(b.id)+'"',true):'')+'<section class="panel ops-panel"><label>Booking<select id="ops-booking"><option value="">All bookings</option>'+options+'</select></label></section>'+desk.render(b);
+  if(!b&&bookings.length)return header('Trip operations','Choose a booking to manage its checklist, suppliers and documents.')+'<section class="panel ops-panel"><label>Booking<select id="ops-booking"><option value="">All bookings</option>'+options+'</select></label></section><section class="record-grid">'+bookings.map(x=>'<article class="record-card"><h2>'+e(bookingName(x.id))+'</h2><p>'+e(x.status)+'</p><p>'+tripReadiness(x,data.operations).done+'/'+tripReadiness(x,data.operations).total+' checklist tasks complete</p><button class="primary" data-action="booking-operations" data-id="'+e(x.id)+'">Open trip dashboard</button></article>').join('')+'</section>';
   const canShare=b&&['Confirmed','Travelling','Completed'].includes(b.status)&&!ctx.demo()&&ctx.user()?.role==='owner'&&leadFor(b);
   const stats=b?'<div class="ops-readiness"><div><strong>'+readiness.done+'/'+readiness.total+'</strong><span>Checklist complete</span></div><div><strong>'+readiness.openArrangements+'</strong><span>Open arrangements</span></div><div><strong>'+readiness.issues+'</strong><span>Issues to resolve</span></div></div><div class="ops-checklist">'+readiness.checks.map(c=>'<div><span>'+e(c.title)+'</span><strong data-state="'+e(c.state)+'">'+e(c.state)+'</strong></div>').join('')+'</div>':'';
   return header('Trip operations','Service confirmations, guest vouchers and departure readiness.',can('operations')&&bookings.length?button('+ Add arrangement','new','data-type="operations"'+(b?' data-booking="'+e(b.id)+'"':''),true):'')+'<section class="panel ops-panel"><label>Booking<select id="ops-booking"><option value="">All bookings</option>'+options+'</select></label>'+(b?'<div class="ops-trip-title"><h2>'+e(bookingName(b.id))+'</h2><span>'+e(b.status)+'</span></div>'+stats+(canShare?'<button class="secondary" data-action="open-booking-portal" data-booking="'+e(b.id)+'">Prepare private customer portal</button>':'')+(can('operations')&&checklistItems(b,data.operations,'').length?button(busy?'Generating…':'Generate missing checklist items','checklists','data-id="'+e(b.id)+'" '+(busy?'disabled':''),true):''):'<p class="fine">Choose a booking to see its pre-departure checklist and create only the missing items.</p>')+'</section><div class="ops-filter"><label>Show<select id="ops-filter">'+[['all','All arrangements & checklist'],['services','Service arrangements'],['checklist','Checklist only'],['issues','Issues / open'],['vouchers','Voucher ready']].map(([k,label])=>'<option value="'+k+'" '+(filter===k?'selected':'')+'>'+label+'</option>').join('')+'</select></label></div><section class="record-grid">'+(rows.filter(r=>filter==='all'||filter==='services'&&!checklistKey(r)||filter==='checklist'&&checklistKey(r)||filter==='issues'&&!['Confirmed','Completed'].includes(r.status)||filter==='vouchers'&&voucherReadiness(r,bookings.find(x=>x.id===r.bookingId),leadFor(bookings.find(x=>x.id===r.bookingId))).ready).map(r=>card('operations',r)).join('')||ctx.empty('No matching arrangements',bookings.length?'Choose a booking and add a service or generate its checklist.':'Create a booking from an accepted quote to start trip arrangements.'))+'</section>';
@@ -24,7 +28,7 @@ export function createOperationsView(ctx,{button,can,card,bookingName,header,day
   if(checklistKey(r))return '<p class="fine">Pre-departure checklist item · internal only</p>';
   return ready.ready?'<p class="ops-voucher-ready">Voucher ready</p>'+button('Preview guest voucher','voucher','data-id="'+e(r.id)+'"'):'<p class="fine">Voucher pending: '+e(ready.missing.join(', '))+'.</p>';
  }
- function change(t){if(t.id==='ops-booking'){selected=t.value;ctx.render();return true}if(t.id==='ops-filter'){filter=t.value;ctx.render();return true}return false}
+ function change(t){if(t.id==='ops-booking'){selected=t.value;desk.select(selected,true);ctx.render();return true}if(t.id==='ops-filter'){filter=t.value;ctx.render();return true}return false}
  async function generate(id){
   if(!can('operations')||busy)return;
   const b=d().bookings.find(x=>x.id===id);if(!b)throw Error('Choose a booking first.');
@@ -32,5 +36,5 @@ export function createOperationsView(ctx,{button,can,card,bookingName,header,day
   try{if(!ctx.demo())await ctx.reload();const current=d().bookings.find(x=>x.id===id);for(const r of checklistItems(current,d().operations,new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}))){await ctx.save('operations',r);count++}ctx.toast(count+' missing checklist items added. Existing records kept.');}finally{busy=false;ctx.render()}
  }
  function voucher(id){const r=d().operations.find(x=>x.id===id),b=d().bookings.find(x=>x.id===r?.bookingId),lead=leadFor(b);ctx.dialog(renderVoucher(voucherSnapshot(r,b,lead),e,{demo:ctx.demo()}));}
- return {selectBooking:id=>{selected=id;filter="all";},render,cardDetails,change,generate,voucher};
+ return {selectBooking:id=>{selected=id;filter="all";desk.select(id,true);},prepareTrip:desk.prepare,render,cardDetails,change,generate,voucher};
 }
