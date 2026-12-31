@@ -73,7 +73,8 @@ export function validateInvoiceIssue(r,settings){
  if(r.customerGstin&&(!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[A-Z0-9]$/.test(r.customerGstin)||!r.customerGstin.startsWith(r.customerStateCode)))throw Error('Customer GSTIN must match the customer state code.');
  if(!['Yes','No'].includes(r.reverseCharge))throw Error('Confirm whether reverse charge applies.');
  if(r.issueConfirmed!==true||r.eInvoiceNotRequired!==true)throw Error('Confirm the tax treatment, numbering and e-invoice applicability before issuing.');
- const totals=draftTotals(r);if(Number(r.otherTax)!==0)throw Error('Other tax requires a specialist invoice.');
+ const totals=draftTotals(r);for(const tax of ['cgst','sgst','igst']){const rate=r[tax+'Rate'];if(typeof rate!=='number'||!Number.isFinite(rate)||rate<0||rate>100||Math.abs(rate*100-Math.round(rate*100))>0.00001||Math.abs(units(r[tax])-Math.round(Number(r.taxable)*rate))>0)throw Error('Enter reviewed GST rates matching the tax amounts.');}
+ if(Number(r.otherTax)!==0)throw Error('Other tax requires a specialist invoice.');
  if(totals.subtotal<=0||totals.total<=0)throw Error('Invoice value must be positive.');
  if(r.supplyStateCode===r.gstStateCode&&Number(r.igst)!==0||r.supplyStateCode!==r.gstStateCode&&(Number(r.cgst)!==0||Number(r.sgst)!==0))throw Error('Review the place of supply and tax components.');
  if(Number(r.cgst)!==Number(r.sgst))throw Error('CGST and SGST / UTGST amounts must match for this invoice type.');
