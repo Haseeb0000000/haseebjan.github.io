@@ -28,6 +28,8 @@ export function validateServiceDetails(r){
  for(const key of voucherFields)if(r[key]!==undefined&&(typeof r[key]!=='string'||r[key].length>(key==='customerInstructions'?3000:300)))throw Error('Check the customer voucher details.');
  for(const k of ['serviceDate','serviceEnd'])if(r[k]){const value=r[k],d=new Date(value+'T12:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==value)throw Error('Enter valid service dates.');}
  if(r.serviceDate&&r.serviceEnd&&r.serviceEnd<=r.serviceDate)throw Error('Hotel check-out must be after check-in.');
+ if(r.dueTime&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.dueTime))throw Error('Enter a valid deadline time.');
+ if(r.serviceEndTime&&(!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.serviceEndTime)||!r.serviceTime||r.serviceEndTime<=r.serviceTime))throw Error('Vehicle end time must be after pickup time on the same day.');
  if(r.serviceTime&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.serviceTime))throw Error('Enter a valid service time.');
  if(r.roomCount&&(!/^\d+$/.test(r.roomCount)||Number(r.roomCount)<1||Number(r.roomCount)>100))throw Error('Enter between 1 and 100 rooms.');
  if(r.driverPhone&&!/^\+?[0-9 ()-]{7,25}$/.test(r.driverPhone))throw Error('Enter a valid driver contact number.');
