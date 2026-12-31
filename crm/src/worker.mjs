@@ -1,3 +1,4 @@
+import {deriveSupplierState} from '../public/booking-domain.mjs';
 import {validateInvoiceIssue} from '../public/accounting-domain.mjs';
 import {isTrainingRecord,workflowStage} from '../public/workspace-scope.mjs';
 import {customerPortalAdmin,customerPortalPublic} from './customer-portal.mjs';
@@ -149,6 +150,7 @@ export async function handle(request,env){const url=new URL(request.url);if(url.
    const row=await body(request);let previous=null;const expectedAt=row.updatedAt;if(expectedAt&&(typeof expectedAt!=='string'||!Number.isFinite(Date.parse(expectedAt))))fail(400,'Invalid record version.');const createId=request.method==='POST'?(row._requestId||crypto.randomUUID()):null;delete row._requestId;if(createId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(createId))fail(400,'Invalid save request.');if(!canAccess(identity,moduleFor(type,row),true))fail(403,'You have view-only access to this work area.');if(row.training!==undefined&&typeof row.training!=='boolean')fail(400,'Invalid training marker.');if(isTrainingRecord(row)&&identity.role!=='owner')fail(403,'Only the owner manages training records.');delete row.id;delete row.createdAt;delete row.updatedAt;delete row.team_id;delete row.role;
    if(createId){const prior=await upstream(env,`/rest/v1/crm_${type}?id=eq.${createId}&select=id`,{},identity.token);if(prior?.length){const replay=json({ok:true,id:createId,replayed:true},201);if(identity.session)setSession(replay,identity.session,url.protocol==='https:');return replay;}}
    if(type==='enquiries'&&row.marketingConsent===true&&!row.consentRecordedAt)row.consentRecordedAt=new Date().toISOString();
+   if(type==='bookings')row.suppliersConfirmed=['Confirmed','Travelling','Completed'].includes(row.status);
    try{validateRecord(type,row)}catch(e){fail(400,e.message)}
    if(request.method==='PATCH'){if(!id)fail(400,'Choose a record.');const old=await findRecord(env,type,id,identity);previous=old;if(isTrainingRecord(old)){if(identity.role!=='owner')fail(403,'Only the owner manages training records.');row.training=true;}if(!canAccess(identity,moduleFor(type,old),true))fail(403,'You have view-only access to this record.');if(type==='accounting'&&(old.kind!==row.kind||['Voided','Issued'].includes(old.status)))fail(409,'Issued or voided records and record types are locked. Create a replacement if needed.');if(type==='quotes'&&['Sent','Accepted'].includes(old.status)&&quoteChanged(old,row))fail(409,'Create a new draft revision to preserve the existing quotation.');}else if(id)fail(400,'Invalid record path.');
    if(type==='enquiries'&&row.referredBy){if(row.referredBy===id||row.referredBy===createId)fail(400,'A lead cannot refer itself.');await findRecord(env,'enquiries',row.referredBy,identity);}
@@ -174,6 +176,11 @@ export async function handle(request,env){const url=new URL(request.url);if(url.
     inheritTraining(await findRecord(env,'enquiries',row.enquiryId,identity));const quote=await findRecord(env,'quotes',row.quoteId,identity);
     if(quote.enquiryId!==row.enquiryId||quote.status!=='Accepted')fail(400,'Choose an accepted quotation for this enquiry.');
     if(Math.abs(Number(row.total)-quoteTotals(quote).total)>.001)fail(400,'The booking total must match its accepted quote.');
+    if(previous&&(previous.quoteId!==row.quoteId||previous.enquiryId!==row.enquiryId))fail(409,'A booking cannot be reassigned to another quote or enquiry.');
+    if(identity.role!=='owner'){row.paid=Number(previous?.paid||0);row.installments=previous?.installments||[];row.paymentDue=previous?.paymentDue||'';}
+    else if(previous&&Number(row.paid)!==Number(previous.paid)){const verified=(await readRows(env,'payments',identity)).some(p=>p.data.bookingId===id&&p.data.status==='Verified');if(verified)fail(409,'Opening balance is locked after verified ledger transactions. Use Payments for corrections.');}
+    const canReview=canAccess(identity,'operations'),operations=canReview?(await readRows(env,'operations',identity)).map(r=>({...r.data,id:r.id})):[];try{row.suppliersConfirmed=deriveSupplierState({...row,id:id||createId},previous,operations,canReview);validateRecord(type,row)}catch(e){fail(400,e.message)}
+
     if(request.method==='POST'){const existing=await readRows(env,'bookings',identity);if(existing.some(b=>b.data.quoteId===row.quoteId&&b.data.status!=='Cancelled'))fail(409,'This quotation already has an active booking.');}
    }
    const payload={data:row,...(request.method==='POST'?{id:createId,team_id:identity.team_id,created_by:identity.user.id}:{})};

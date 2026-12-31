@@ -1,3 +1,4 @@
+import {installmentBalances} from './booking-domain.mjs';
 import {hotelKinds,transportKinds,checklistKey} from './operations-domain.mjs';
 export const validClock=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 export const validCalendarDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v;
@@ -32,7 +33,7 @@ export function scheduleConflicts(data){
 }
 export function operationalEvents(data,{payments=[],nowDate='',nowTime=''}={}){
  const events=[],leads=new Map((data.enquiries||[]).map(r=>[r.id,r])),bookings=new Map((data.bookings||[]).map(r=>[r.id,r]));
- const add=(type,source,kind,record,date,time='',extra={})=>{if(!validCalendarDate(date))return;const booking=source==='bookings'?record:bookings.get(record.bookingId),lead=leads.get(record.enquiryId||booking?.enquiryId);const assigned=clean(record.assignee)||clean(lead?.assignee);const overdue=!!extra.deadline&&!extra.completed&&(date<nowDate||date===nowDate&&validClock(time)&&validClock(nowTime)&&time<nowTime);events.push({id:source+':'+record.id+':'+kind,recordId:record.id,source,kind,type,date,time:validClock(time)?time:'',title:extra.title||record.title||type,enquiryId:record.enquiryId||booking?.enquiryId,bookingId:record.bookingId,customer:lead?.name||'',assignee:assigned,priority:record.priority||lead?.priority||'Normal',overdue,...extra});};
+ const add=(type,source,kind,record,date,time='',extra={})=>{if(!validCalendarDate(date))return;const booking=source==='bookings'?record:bookings.get(record.bookingId),lead=leads.get(record.enquiryId||booking?.enquiryId);const assigned=clean(record.assignee)||clean(booking?.assignee)||clean(lead?.assignee);const overdue=!!extra.deadline&&!extra.completed&&(date<nowDate||date===nowDate&&validClock(time)&&validClock(nowTime)&&time<nowTime);events.push({id:source+':'+record.id+':'+kind,recordId:record.id,source,kind,type,date,time:validClock(time)?time:'',title:extra.title||record.title||type,enquiryId:record.enquiryId||booking?.enquiryId,bookingId:record.bookingId,customer:lead?.name||'',assignee:assigned,priority:record.priority||lead?.priority||'Normal',overdue,...extra});};
  for(const t of data.tasks||[])if(!t.done)add('Follow-up','tasks','deadline',t,t.due,t.dueTime,{deadline:true,movable:true,completable:true});
  for(const b of data.bookings||[])if(b.status!=='Cancelled'){add('Arrival','bookings','arrival',b,b.start,'',{title:'Trip arrival'});if(b.end)add('Departure','bookings','departure',b,b.end,'',{title:'Trip departure'});}
  for(const r of data.operations||[]){const b=bookings.get(r.bookingId);if(!b||b.status==='Cancelled'||r.status==='Completed')continue;
@@ -40,7 +41,7 @@ export function operationalEvents(data,{payments=[],nowDate='',nowTime=''}={}){
   if(!checklistKey(r)&&r.serviceDate)add('Arrangement','operations','service',r,r.serviceDate,r.serviceTime,{title:r.title+' — service',endTime:r.serviceEndTime||'',serviceEnd:r.serviceEnd||''});
  }
  for(const r of data.documents||[])if(r.expiry&&r.recordType!=='travel-itinerary')add('Document','documents','expiry',r,r.expiry,'',{title:r.title+' expires',deadline:true});
- for(const b of payments)if(b.due)add('Payment','bookings','payment',b,b.due,'',{title:'Balance payment review',deadline:true});
+ for(const b of payments){const plan=installmentBalances(b,Number(b.total)-Number(b.balance));if(plan.length){for(const i of plan.filter(i=>i.balance>0))add('Payment','bookings','payment-'+i.index,b,i.due,'',{title:'Payment instalment · '+i.label,deadline:true});}else if(b.due)add('Payment','bookings','payment',b,b.due,'',{title:'Balance payment review',deadline:true});}
  return events.sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'00:00').localeCompare(b.time||'00:00')||a.title.localeCompare(b.title));
 }
 export function moveDeadline(record,event,date,time=event.time){
