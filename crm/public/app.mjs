@@ -7,7 +7,7 @@ import {createCatalog} from './catalog.mjs';
 import {createPortalAdmin} from './portal-admin.mjs';
 import {createQuoteOptions,optionFields,tiers} from './quote-options.mjs';
 import {coverForJourney,photoFigure} from './document-media.mjs';
-import {createAccounting} from './accounting.mjs?v=20261231-14';
+import {createAccounting} from './accounting.mjs?v=20261231-15';
 import {leadSnapshot} from './workspace-views.mjs';
 import {reminderCounts} from './business-domain.mjs';
 const pendingCreates=new Map();
