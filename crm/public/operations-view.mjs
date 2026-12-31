@@ -32,5 +32,5 @@ export function createOperationsView(ctx,{button,can,card,bookingName,header,day
   try{if(!ctx.demo())await ctx.reload();const current=d().bookings.find(x=>x.id===id);for(const r of checklistItems(current,d().operations,new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}))){await ctx.save('operations',r);count++}ctx.toast(count+' missing checklist items added. Existing records kept.');}finally{busy=false;ctx.render()}
  }
  function voucher(id){const r=d().operations.find(x=>x.id===id),b=d().bookings.find(x=>x.id===r?.bookingId),lead=leadFor(b);ctx.dialog(renderVoucher(voucherSnapshot(r,b,lead),e,{demo:ctx.demo()}));}
- return {render,cardDetails,change,generate,voucher};
+ return {selectBooking:id=>{selected=id;filter="all";},render,cardDetails,change,generate,voucher};
 }
