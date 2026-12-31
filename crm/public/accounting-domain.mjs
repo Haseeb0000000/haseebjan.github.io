@@ -1,4 +1,4 @@
-// Internal accounting; never issues tax invoices, makes payments, or assumes a tax rate.
+// Owner accounting with explicit tax values; never assumes a tax rate or makes payments.
 const units=value=>Math.round(Number(value)*100);
 const moneyValue=value=>Number.isFinite(Number(value))&&Number(value)>=0&&Number(value)<=100000000&&Math.abs(Number(value)*100-units(value))<0.00001;
 const dateOkay=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!isNaN(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
@@ -17,9 +17,10 @@ export function validateAccounting(r){
  if(!dateOkay(r.date))throw Error('Enter a valid record date.');
  if(r.due&&(!dateOkay(r.due)||r.due<r.date))throw Error('Due date must be on or after the record date.');
  if(r.kind==='Invoice draft'){
-  if(r.status!=='Draft')throw Error('Only internal invoice drafts can be saved.');
+  if(!['Draft','Issued'].includes(r.status))throw Error('Choose Draft or Issued.');
   requireText('bookingId');requireText('title');draftTotals(r);
-  for(const k of ['customerGstin','placeOfSupply','sac','registeredName','registeredGstin','registeredAddress','gstStateCode'])if(r[k]!==undefined&&typeof r[k]!=='string')throw Error('Check invoice details.');
+  for(const k of ['customerGstin','placeOfSupply','sac','registeredName','registeredGstin','registeredAddress','gstStateCode','customerName','customerAddress','customerStateCode','supplyStateCode','invoiceNumber'])if(r[k]!==undefined&&typeof r[k]!=='string')throw Error('Check invoice details.');
+  if(r.status==='Issued')validateInvoiceIssue(r);
  }else{
   if(!['Recorded','Voided'].includes(r.status))throw Error('Choose Recorded or Voided.');
   if(r.status==='Voided')requireText('notes',5000);
@@ -56,4 +57,26 @@ export function gstSetupIssues(s={}){
  if(!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[A-Z0-9]$/.test(gstin))issues.push('GSTIN format');
  if(!/^\d{2}$/.test(state)||gstin.slice(0,2)!==state)issues.push('Matching GST state code');
  return issues;
+}
+
+// This is a single-service invoice. The owner supplies the next number in the
+// business's existing official series and confirms whether e-invoicing applies.
+export function validateInvoiceIssue(r,settings){
+ const need=(key,max=500)=>{if(typeof r[key]!=='string'||!r[key].trim()||r[key].length>max)throw Error('Complete '+key+' before issuing.');};
+ if(r.training===true)throw Error('Training records cannot issue a tax invoice.');
+ if(r.status!=='Issued'||r.kind!=='Invoice draft')throw Error('Choose an invoice to issue.');
+ if(!/^[A-Za-z0-9/-]{1,16}$/.test(r.invoiceNumber||''))throw Error('Enter the next invoice number in your official series (1–16 letters, digits, / or -).');
+ for(const k of ['registeredName','registeredAddress','customerName','customerAddress','placeOfSupply','sac','customerStateCode','supplyStateCode'])need(k);
+ if(gstSetupIssues({legalName:r.registeredName,billingAddress:r.registeredAddress,gstin:r.registeredGstin,gstStateCode:r.gstStateCode}).length)throw Error('Complete valid registered business details.');
+ if(settings&&(gstSetupIssues(settings).length||settings.legalName!==r.registeredName||settings.billingAddress!==r.registeredAddress||settings.gstin.trim().toUpperCase()!==r.registeredGstin||settings.gstStateCode!==r.gstStateCode))throw Error('Invoice registration must match the saved GST settings.');
+ if(!/^\d{2}$/.test(r.customerStateCode)||!/^\d{2}$/.test(r.supplyStateCode)||!/^\d{4,8}$/.test(r.sac))throw Error('Enter valid state codes and SAC.');
+ if(r.customerGstin&&(!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[A-Z0-9]$/.test(r.customerGstin)||!r.customerGstin.startsWith(r.customerStateCode)))throw Error('Customer GSTIN must match the customer state code.');
+ if(!['Yes','No'].includes(r.reverseCharge))throw Error('Confirm whether reverse charge applies.');
+ if(r.issueConfirmed!==true||r.eInvoiceNotRequired!==true)throw Error('Confirm the tax treatment, numbering and e-invoice applicability before issuing.');
+ const totals=draftTotals(r);for(const tax of ['cgst','sgst','igst']){const rate=r[tax+'Rate'];if(typeof rate!=='number'||!Number.isFinite(rate)||rate<0||rate>100||Math.abs(rate*100-Math.round(rate*100))>0.00001||Math.abs(units(r[tax])-Math.round(Number(r.taxable)*rate))>0)throw Error('Enter reviewed GST rates matching the tax amounts.');}
+ if(Number(r.otherTax)!==0)throw Error('Other tax requires a specialist invoice.');
+ if(totals.subtotal<=0||totals.total<=0)throw Error('Invoice value must be positive.');
+ if(r.supplyStateCode===r.gstStateCode&&Number(r.igst)!==0||r.supplyStateCode!==r.gstStateCode&&(Number(r.cgst)!==0||Number(r.sgst)!==0))throw Error('Review the place of supply and tax components.');
+ if(Number(r.cgst)!==Number(r.sgst))throw Error('CGST and SGST / UTGST amounts must match for this invoice type.');
+ return totals;
 }

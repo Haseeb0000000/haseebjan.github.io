@@ -1,3 +1,4 @@
+import {validateInvoiceIssue} from '../public/accounting-domain.mjs';
 import {isTrainingRecord,workflowStage} from '../public/workspace-scope.mjs';
 import {customerPortalAdmin,customerPortalPublic} from './customer-portal.mjs';
 import {calendarAdmin,calendarCallback,calendarSyncRoute,privateCalendarFeed} from './calendar-sync.mjs';
@@ -75,7 +76,7 @@ export async function handle(request,env){const url=new URL(request.url);if(url.
  if(!['GET','POST','PATCH','DELETE'].includes(request.method))fail(405,'Method not allowed.');
  if(request.method!=='GET'&&request.headers.get('origin')!==url.origin)fail(403,'This request must come from your CRM.');
  const configured=Boolean(env.SUPABASE_URL&&env.SUPABASE_PUBLISHABLE_KEY);
- if(url.pathname==='/api/config'&&request.method==='GET')return json({configured,schemaVersion:2,filesEnabled:configured&&env.FILES_ENABLED==='true',demoEnabled:env.DEMO_ENABLED==='true',aiEnabled:Boolean(configured&&aiSettings(env).enabled),aiProvider:aiSettings(env).provider});
+ if(url.pathname==='/api/config'&&request.method==='GET')return json({configured,schemaVersion:2,filesEnabled:configured&&env.FILES_ENABLED==='true',demoEnabled:env.DEMO_ENABLED==='true',aiEnabled:Boolean(configured&&aiSettings(env).enabled),aiProvider:aiSettings(env).provider,emailCodeEnabled:env.EMAIL_OTP_ENABLED==='true'});
  if(!configured)fail(503,'The private database is not connected yet.');
  if(['/api/auth/invite-session','/api/auth/recover'].includes(url.pathname)&&request.method==='POST'){
   if(!env.AUTH_RATE_LIMITER)fail(503,'Sign-in protection must be configured.');
@@ -91,6 +92,24 @@ export async function handle(request,env){const url=new URL(request.url);if(url.
   const membership=await upstream(env,'/rest/v1/crm_memberships?user_id=eq.'+encodeURIComponent(user.id)+'&select=role,active',{},input.accessToken);
   if(!membership?.length||membership[0].active===false)fail(403,'Your CRM access is not ready yet. Please contact the setup administrator.');
   return setSession(json({ok:true}),{access_token:input.accessToken,refresh_token:input.refreshToken,expires_in:3600},url.protocol==='https:');
+ }
+ if(['/api/auth/email-code','/api/auth/verify-code'].includes(url.pathname)&&request.method==='POST'){
+  if(env.EMAIL_OTP_ENABLED!=='true')fail(503,'Employee email codes are not configured yet. Contact the owner.');
+  if(!env.AUTH_RATE_LIMITER)fail(503,'Sign-in rate protection must be configured.');
+  const input=await body(request),email=typeof input.email==='string'?input.email.trim().toLowerCase():'';
+  if(email.length>254||!/^\S+@\S+\.\S+$/.test(email))fail(400,'Enter your registered work email.');
+  const ip=request.headers.get('cf-connecting-ip')||'unknown';
+  if(!(await env.AUTH_RATE_LIMITER.limit({key:'code-ip:'+ip})).success||!(await env.AUTH_RATE_LIMITER.limit({key:'code-email:'+email})).success)fail(429,'Please wait before trying again.');
+  if(url.pathname.endsWith('/email-code')){
+   // Supabase Auth handles delivery, expiry and OTP verification; never create an account.
+   try{await upstream(env,'/auth/v1/otp',{method:'POST',body:JSON.stringify({email,create_user:false})})}catch{}
+   return json({ok:true,message:'If this email is registered, a sign-in code will arrive shortly.'});
+  }
+  if(typeof input.code!=='string'||!/^\d{6,8}$/.test(input.code))fail(400,'Enter the one-time code.');
+  let session;try{session=await upstream(env,'/auth/v1/verify',{method:'POST',body:JSON.stringify({email,token:input.code,type:'email'})})}catch{fail(401,'The code is invalid or expired. Request a new one.');}
+  const members=await upstream(env,'/rest/v1/crm_memberships?user_id=eq.'+encodeURIComponent(session.user.id)+'&select=role,active',{},session.access_token);
+  if(!members?.length||members[0].active!==true||members[0].role!=='staff'){try{await upstream(env,'/auth/v1/logout',{method:'POST'},session.access_token)}catch{}fail(403,'This account does not have active employee access.');}
+  return setSession(json({ok:true}),session,url.protocol==='https:');
  }
  if(url.pathname==='/api/auth/login'&&request.method==='POST'){
   if(!env.AUTH_RATE_LIMITER)fail(503,'Sign-in rate protection must be configured before launch.');
@@ -131,12 +150,20 @@ export async function handle(request,env){const url=new URL(request.url);if(url.
    if(createId){const prior=await upstream(env,`/rest/v1/crm_${type}?id=eq.${createId}&select=id`,{},identity.token);if(prior?.length){const replay=json({ok:true,id:createId,replayed:true},201);if(identity.session)setSession(replay,identity.session,url.protocol==='https:');return replay;}}
    if(type==='enquiries'&&row.marketingConsent===true&&!row.consentRecordedAt)row.consentRecordedAt=new Date().toISOString();
    try{validateRecord(type,row)}catch(e){fail(400,e.message)}
-   if(request.method==='PATCH'){if(!id)fail(400,'Choose a record.');const old=await findRecord(env,type,id,identity);previous=old;if(isTrainingRecord(old)){if(identity.role!=='owner')fail(403,'Only the owner manages training records.');row.training=true;}if(!canAccess(identity,moduleFor(type,old),true))fail(403,'You have view-only access to this record.');if(type==='accounting'&&(old.kind!==row.kind||old.status==='Voided'))fail(409,'Voided records and record types are locked. Create a replacement if needed.');if(type==='quotes'&&['Sent','Accepted'].includes(old.status)&&quoteChanged(old,row))fail(409,'Create a new draft revision to preserve the existing quotation.');}else if(id)fail(400,'Invalid record path.');
+   if(request.method==='PATCH'){if(!id)fail(400,'Choose a record.');const old=await findRecord(env,type,id,identity);previous=old;if(isTrainingRecord(old)){if(identity.role!=='owner')fail(403,'Only the owner manages training records.');row.training=true;}if(!canAccess(identity,moduleFor(type,old),true))fail(403,'You have view-only access to this record.');if(type==='accounting'&&(old.kind!==row.kind||['Voided','Issued'].includes(old.status)))fail(409,'Issued or voided records and record types are locked. Create a replacement if needed.');if(type==='quotes'&&['Sent','Accepted'].includes(old.status)&&quoteChanged(old,row))fail(409,'Create a new draft revision to preserve the existing quotation.');}else if(id)fail(400,'Invalid record path.');
    if(type==='enquiries'&&row.referredBy){if(row.referredBy===id||row.referredBy===createId)fail(400,'A lead cannot refer itself.');await findRecord(env,'enquiries',row.referredBy,identity);}
    const inheritTraining=linked=>{if(isTrainingRecord(linked)){if(identity.role!=='owner')fail(403,'Only the owner manages training records.');row.training=true;}else if(row.training===true)fail(400,'Choose a linked record in the training workspace.');};
    if(type==='quotes')inheritTraining(await findRecord(env,'enquiries',row.enquiryId,identity));
    if(['documents','interactions'].includes(type))inheritTraining(await findRecord(env,'enquiries',row.enquiryId,identity));
-   if(type==='accounting'&&row.bookingId)await findRecord(env,'bookings',row.bookingId,identity);
+   if(type==='accounting'&&row.bookingId){
+    const booking=await findRecord(env,'bookings',row.bookingId,identity);inheritTraining(booking);
+    if(row.status==='Issued'){
+     if(request.method!=='PATCH'||previous?.status!=='Draft'||isTrainingRecord(booking)||isTrainingRecord(row))fail(409,'Only a real saved invoice draft can be issued.');
+     const lead=await findRecord(env,'enquiries',booking.enquiryId,identity);if(isTrainingRecord(lead)||booking.status==='Cancelled')fail(409,'Training or cancelled bookings cannot issue invoices.');
+     const settings=(await readRows(env,'settings',identity))[0]?.data||{};
+     try{validateInvoiceIssue(row,settings)}catch(e){fail(400,e.message)}
+    }
+   }
    if(['payments','operations'].includes(type))await findRecord(env,'bookings',row.bookingId,identity);
    if(row.supplierId)await findRecord(env,'suppliers',row.supplierId,identity);
    if(type==='documents'&&id){const previous=await findRecord(env,type,id,identity);if(previous.recordType===itineraryKind&&itineraryRevision(previous,{...row,id}).id===undefined)fail(409,'Create a new draft revision to preserve the shared itinerary.');}
