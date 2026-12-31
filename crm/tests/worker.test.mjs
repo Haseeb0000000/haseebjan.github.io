@@ -24,3 +24,12 @@ test('employee code request never provisions an auth user, rate protection is re
  assert.equal(r.status,200);assert.equal(payload.create_user,false);assert.equal(payload.email,'test@example.com');}
  finally{globalThis.fetch=orig}
 });
+test('only verified active staff receive email-code session cookies',async()=>{
+ const orig=globalThis.fetch;
+ const req=()=>request('auth/verify-code',{method:'POST',headers:{Origin:'https://crm.example.com','Content-Type':'application/json'},body:JSON.stringify({email:'training@example.com',code:'123456'})});
+ const configured={...env,EMAIL_OTP_ENABLED:'true',AUTH_RATE_LIMITER:{limit:async()=>({success:true})}};
+ try{for(const member of [{role:'staff',active:true},{role:'staff',active:false},{role:'owner',active:true}]){
+ globalThis.fetch=async(url)=>{if(url.includes('/auth/v1/verify'))return Response.json({user:{id:'sample'},access_token:'test-token',refresh_token:'test-refresh',expires_in:3600});if(url.includes('/crm_memberships'))return Response.json([member]);if(url.includes('/logout'))return Response.json({});throw Error('Unexpected path')};
+ const r=await handle(req(),configured),active=member.role==='staff'&&member.active;assert.equal(r.status,active?200:403);assert.equal(Boolean(r.headers.get('set-cookie')),active);
+ }}finally{globalThis.fetch=orig}
+});
