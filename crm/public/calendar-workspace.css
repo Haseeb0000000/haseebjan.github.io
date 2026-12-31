@@ -1,0 +1,23 @@
+.hh-schedule-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:20px 0 18px}
+.hh-schedule-toolbar .calendar-mode-controls button[aria-pressed=true]{background:#176b5b;color:#fff;border-color:#176b5b}
+.hh-schedule-filters{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.hh-schedule-filters label{font-size:12px;min-width:0;margin:0}
+.hh-calendar-cell{min-width:0;min-height:110px;padding:6px;border:1px solid var(--line);border-radius:7px;background:var(--desk-raised,#f7f9f8);display:flex;flex-direction:column;gap:4px}
+.hh-calendar-outside{opacity:.6}.hh-calendar-selected{outline:2px solid #37a78b;outline-offset:-2px}
+.hh-calendar-cell .hh-cal-date{align-self:flex-start;font-weight:650;padding:3px 5px}
+.hh-schedule-event{display:flex;flex-direction:column;gap:5px;border:1px solid var(--line);border-left:3px solid #62a997;border-radius:7px;padding:10px;margin:5px 0;min-width:0;background:var(--desk-surface,#fff);overflow-wrap:anywhere}
+.hh-schedule-event[draggable=true]{cursor:grab}.hh-schedule-event[draggable=true]:active{cursor:grabbing}.hh-dragging{opacity:.5}
+.hh-schedule-event-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--desk-muted,#56716b)}
+.hh-schedule-title{text-align:left;font-size:13px;font-weight:650;white-space:normal;padding:0;line-height:1.4;color:inherit}
+.hh-schedule-event-actions{display:flex;gap:10px;flex-wrap:wrap}.hh-schedule-event-actions .text-button{font-size:11px;padding:0}
+.hh-schedule-high,.hh-schedule-alert{font-size:10px;font-weight:700;padding:2px 5px;border-radius:4px;color:#9c570b;background:#fff0d3}
+.hh-schedule-alert{background:#fbe4e4;color:#ac2626}.hh-schedule-overdue{border-left-color:#e95d60}
+.hh-schedule-compact{padding:5px;border-left-width:2px;margin:0}.hh-schedule-compact .hh-schedule-title{font-size:11px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.hh-schedule-compact .fine{display:none}.hh-schedule-compact .hh-schedule-event-top{font-size:10px}
+.hh-more{font-size:11px;padding:2px;text-align:left}
+.hh-week-scroll{overflow-x:auto}.hh-week-grid{display:grid;grid-template-columns:repeat(7,minmax(168px,1fr));gap:8px;min-width:1220px}.hh-week-day{padding:10px;min-height:250px}.hh-week-label{font-weight:700;text-align:left;margin-bottom:8px}
+.hh-day-timeline{display:grid;gap:0}.hh-hour{display:grid;grid-template-columns:95px minmax(0,1fr);gap:12px;border-top:1px solid var(--line);min-height:46px;padding:6px 0}.hh-hour>span{padding:9px 5px;font-size:12px;color:var(--desk-muted,#65746e)}.hh-hour>div{min-width:0}.hh-all-event{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:start;gap:12px}.hh-all-event time{font-size:12px;padding-top:16px}
+.hh-overdue-banner,.hh-schedule-conflicts{margin-bottom:16px}.hh-overdue-banner{padding:12px;border:1px solid #bb5358;border-radius:7px;display:flex;gap:14px;align-items:center}.hh-overdue-banner strong{color:#d86a70}.hh-schedule-conflicts>div{display:flex;flex-wrap:wrap;gap:12px;align-items:center;border-top:1px solid var(--line);padding:9px 0;font-size:12px}.hh-schedule-conflicts h2{font-size:16px}.hh-schedule-conflicts h2 span{font-size:12px;color:#d39a45}.hh-drop-target{outline:2px dashed #38b894;outline-offset:-3px}
+.cal-type[data-kind=Departure]{background:#7b85de}
+html[data-crm-theme=dark] .hh-schedule-high{background:#4a3820;color:#f4cd87}html[data-crm-theme=dark] .hh-schedule-alert{background:#45282f;color:#f9a2a3}
+@media(max-width:1100px){.hh-schedule-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.calendar-layout{grid-template-columns:1fr}}
+@media(max-width:650px){.hh-calendar-cell{min-height:72px;padding:3px}.hh-schedule-compact .hh-schedule-event-top{display:none}.hh-schedule-compact .hh-schedule-title{font-size:9px;line-height:1.2;-webkit-line-clamp:1}.hh-schedule-compact{padding:3px}.hh-calendar-cell .hh-cal-date{font-size:11px;padding:2px}.hh-more{font-size:9px}.hh-hour{grid-template-columns:66px minmax(0,1fr);gap:6px}.hh-all-event{grid-template-columns:80px minmax(0,1fr)}.hh-schedule-toolbar .calendar-mode-controls{flex-wrap:wrap}.hh-week-grid{grid-template-columns:repeat(7,minmax(158px,1fr));min-width:1120px}}
