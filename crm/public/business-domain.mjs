@@ -49,6 +49,7 @@ export function googleCalendarLink(event){
  if(!validDate(event.date))return '';
  const end=new Date(event.date+'T12:00:00Z');end.setUTCDate(end.getUTCDate()+1);
  // Generic operational subject only: no names, contact info or financial detail sent to Google.
- const title=event.type==='Arrival'?'Holiday Host — trip arrival':event.type==='Payment'?'Holiday Host — payment review':event.type==='Document'?'Holiday Host — document review':event.type==='Arrangement'?'Holiday Host — arrangement review':'Holiday Host — follow-up';
- return 'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:title,dates:event.date.replaceAll('-','')+'/'+end.toISOString().slice(0,10).replaceAll('-',''),details:'Open the private Holiday Host CRM to review the record.'}).toString();
+ const title=event.type==='Arrival'?'Holiday Host — trip arrival':event.type==='Departure'?'Holiday Host — trip departure':event.type==='Payment'?'Holiday Host — payment review':event.type==='Document'?'Holiday Host — document review':event.type==='Arrangement'?'Holiday Host — arrangement review':'Holiday Host — follow-up';
+ const timed=/^([01]\d|2[0-3]):[0-5]\d$/.test(event.time||'');const startAt=timed?new Date(event.date+'T'+event.time+':00+05:30'):null;const format=d=>d.toISOString().replace(/[-:]|\.\d{3}/g,'');const dates=timed?format(startAt)+'/'+format(new Date(startAt.getTime()+30*60000)):event.date.replaceAll('-','')+'/'+end.toISOString().slice(0,10).replaceAll('-','');
+ return 'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:title,dates,details:'Open the private Holiday Host CRM to review the record.'}).toString();
 }
