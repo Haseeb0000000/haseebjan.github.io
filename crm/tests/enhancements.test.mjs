@@ -39,3 +39,49 @@ test('guided trip route handles gaps without making bookings and enforces prompt
  assert.equal(guidedRoute(['Srinagar','','Gulmarg']),'Day 1: Srinagar\nDay 3: Gulmarg');
  assert.throws(()=>guidedRoute(Array(30).fill('x'.repeat(100))),/800/);
 });
+
+import {supplierCategory,supplierDetailFields,supplierRateRow,supplierFields} from '../public/supplier-tools.mjs';
+test('supplier form adapts service details and rate units for every category',()=>{
+ for(const [type,detail,unit] of [
+  ['Hotel','Room heating','Room/night'],['Houseboat','Boarding / jetty point','Room/night'],
+  ['Transport','Passenger seating','Vehicle/day'],['Guide','Languages','Per service'],
+  ['Activity','Activity type','Per person'],['Other','Service type','Per service']
+ ]){
+  const form=supplierDetailFields({type});
+  assert.ok(form.includes(detail),type);
+  const rate=supplierRateRow({},type);
+  assert.ok(rate.includes('value="'+unit+'"'),type);
+  assert.ok(rate.includes(supplierCategory(type).itemLabel),type);
+  if(!['Hotel','Houseboat'].includes(type)){assert.ok(!form.includes('Room heating'));assert.ok(!form.includes('Meal plan'));assert.ok(!rate.includes('Meal basis (optional)'));assert.ok(!rate.includes('value="Room/night"'));}
+ }
+});
+test('supplier form preserves existing nonstandard rate units, free text and legacy data',()=>{
+ const rate={category:'Custom & special',meal:'Old meal note',unit:'Room/night',start:'2027-01-01',end:'2027-01-04',rate:1234,checked:true,confirmedOn:'2026-12-31'};
+ const html=supplierRateRow(rate,'Transport');
+ assert.ok(html.includes('Custom &amp; special'));
+ assert.ok(html.includes('Room/night (existing rate)'));
+ assert.ok(html.includes('Previously recorded meal basis'));
+ assert.ok(html.includes('Old meal note'));
+ assert.ok(html.includes('1234'));
+ assert.ok(supplierFields({type:'Activity',rateBands:[rate]},false).includes('Activity & ticket rates'));
+ assert.ok(supplierDetailFields({type:'Guide',guideLanguages:'Hindi & English'}).includes('Hindi &amp; English'));
+ assert.doesNotThrow(()=>validateRecord('suppliers',{type:'Guide',name:'Example guide',guideLanguages:'Hindi & English',rateBands:[]}));
+});
+
+import {quoteTotals,quoteChanged} from '../public/domain.mjs';
+import {travelPresetField,activityPresets} from '../public/supplier-tools.mjs';
+test('fixed markup uses exact rupee amount and changes commercial quote revision',()=>{
+ const legacy={items:[{label:'Hotel',qty:3,rate:1000}],margin:15,tax:0,discount:0};
+ const fixed={...legacy,markupMode:'fixed',markupAmount:777.25};
+ assert.equal(quoteTotals(legacy).total,3450);
+ assert.equal(quoteTotals(fixed).total,3777.25);
+ assert.equal(quoteChanged(legacy,fixed),true);
+ assert.equal(quoteChanged(legacy,{...legacy,markupMode:'percent',markupAmount:0}),false);
+ assert.throws(()=>quoteTotals({...fixed,markupAmount:-1}));
+});
+test('activity selector offers optional by default and included choice with custom text retained',()=>{
+ const html=travelPresetField('<input value="Custom">',activityPresets,{activity:true});
+ assert.ok(html.includes('<option>Optional</option><option>Included</option>'));
+ assert.ok(html.includes('Shikara ride'));
+ assert.ok(html.includes('value="Custom"'));
+});

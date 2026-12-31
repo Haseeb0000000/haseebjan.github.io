@@ -7,7 +7,7 @@ export const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kol
 const quoteText=v=>String(v??'').replace(/\r\n?/g,'\n').trim();
 const quoteNumber=v=>Number(v||0);
 export function quoteChanged(a,b){
- const comparable=q=>({text:['enquiryId','title','notes','validUntil','packageTier','hotelOption','roomOption','mealOption','transportOption','extrasOption'].map(k=>quoteText(q[k])),numbers:['margin','tax','discount'].map(k=>quoteNumber(q[k])),items:(q.items||[]).map(i=>[quoteText(i.label),quoteNumber(i.qty),quoteNumber(i.rate)])});
+ const comparable=q=>({mode:q.markupMode==='fixed'?'fixed':'percent',fixed:q.markupMode==='fixed'?quoteNumber(q.markupAmount):0,text:['enquiryId','title','notes','validUntil','packageTier','hotelOption','roomOption','mealOption','transportOption','extrasOption'].map(k=>quoteText(q[k])),numbers:['margin','tax','discount'].map(k=>quoteNumber(q[k])),items:(q.items||[]).map(i=>[quoteText(i.label),quoteNumber(i.qty),quoteNumber(i.rate)])});
  return JSON.stringify(comparable(a))!==JSON.stringify(comparable(b));
 }
 export function quoteTotals(q){
@@ -15,7 +15,7 @@ export function quoteTotals(q){
  for(const i of items){const qty=Number(i.qty),rate=Number(i.rate);if(!Number.isInteger(qty)||qty<1||qty>1000||!Number.isFinite(rate)||rate<0)throw Error('Enter valid quantities and prices.');subtotal+=Math.round(rate*100)*qty;}
  const margin=Number(q.margin||0),tax=Number(q.tax||0),discount=Math.round(Number(q.discount||0)*100);
  if(![margin,tax,discount].every(Number.isFinite)||margin<0||margin>100||tax<0||tax>100||discount<0)throw Error('Check margin, tax and discount.');
- const markup=Math.round(subtotal*margin/100);if(discount>subtotal+markup)throw Error('Discount cannot exceed the package value.');
+ if(q.markupMode!==undefined&&!['','percent','fixed'].includes(q.markupMode))throw Error('Choose a valid markup method.');const fixed=Number(q.markupAmount||0);if(q.markupMode==='fixed'&&(!Number.isFinite(fixed)||fixed<0||fixed>10000000))throw Error('Enter a valid fixed markup amount.');const markup=q.markupMode==='fixed'?Math.round(fixed*100):Math.round(subtotal*margin/100);if(discount>subtotal+markup)throw Error('Discount cannot exceed the package value.');
  const taxable=subtotal+markup-discount,taxAmount=Math.round(taxable*tax/100);
  return {cost:subtotal/100,markup:markup/100,discount:discount/100,tax:taxAmount/100,total:(taxable+taxAmount)/100,estimatedMargin:(markup-discount)/100};
 }

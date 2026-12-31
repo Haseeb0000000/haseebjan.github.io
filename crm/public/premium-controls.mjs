@@ -71,7 +71,7 @@ function open(s,initialKey){
 function renderSelect(c,initialKey){
  const s=c.source,p=c.popup,options=Array.from(s.options);let visible=[],active=0;
  const list=node('div','hh-option-list');list.id=p.id+'-list';list.setAttribute('role','listbox');list.setAttribute('aria-label',accessibleName(s));c.trigger.setAttribute('aria-controls',list.id);
- const search=options.length>7?node('input','hh-option-search'):null;
+ const search=(options.length>7||s.hasAttribute('data-supplier-preset'))?node('input','hh-option-search'):null;
  function show(query=''){
   const term=query.toLowerCase().trim();visible=options.filter(o=>!o.hidden&&o.textContent.toLowerCase().includes(term));
   list.replaceChildren();const selected=visible.findIndex(o=>o.selected&&!o.disabled);active=selected<0?visible.findIndex(o=>!o.disabled):selected;
