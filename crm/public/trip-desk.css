@@ -1,0 +1,19 @@
+.trip-desk{display:grid;gap:18px;margin-top:18px}
+.trip-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.trip-head h2{font-size:24px;margin:6px 0}.trip-head p{margin:0}
+.trip-ref{font-size:11px;letter-spacing:.07em;overflow-wrap:anywhere;color:var(--desk-muted)}
+.trip-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.trip-stat{padding:16px;border:1px solid var(--desk-line);border-radius:10px;background:var(--desk-surface);display:grid;gap:5px}
+.trip-stat span,.trip-stat small{color:var(--desk-muted);font-size:12px}.trip-stat strong{font-size:26px;letter-spacing:-.04em}
+.trip-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--desk-line);padding-bottom:10px}
+.trip-tabs button[aria-pressed=true]{background:#176b5b;color:white;border-color:#176b5b}
+.trip-desk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;align-items:start}
+.trip-desk-grid:has(.trip-checklist){grid-template-columns:1fr}
+.trip-list-row,.trip-table>div{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--desk-line);padding:13px 0;flex-wrap:wrap}
+.trip-list-row>div:first-child{flex:1;min-width:190px}.trip-list-row small,.trip-check-row small{display:block;font-size:12px;color:var(--desk-muted)}.trip-list-row p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.trip-table strong{font-size:12px}.trip-good{color:#26a47d}.trip-danger{color:#ef7575}
+.trip-check-row{display:grid;grid-template-columns:24px minmax(160px,1.6fr) minmax(120px,1fr) minmax(140px,1fr) auto auto;gap:12px;align-items:center;border-bottom:1px solid var(--desk-line);padding:12px 0}
+.trip-check-row input[type=checkbox]{width:17px;height:17px}.trip-check-row label{margin:0;font-size:11px}.trip-check-row input{min-width:0}.trip-check-row.trip-late{border-left:3px solid #e87970;padding-left:8px}.trip-check-row.trip-late small{color:#ef7575}.trip-desk .actions-wrap{display:flex;flex-wrap:wrap;gap:8px}
+.trip-desk-grid .panel>button{margin-top:12px}.trip-desk-grid .panel>button+button{margin-left:6px}
+@media(max-width:900px){.trip-check-row{grid-template-columns:23px 1fr 1fr;gap:8px}.trip-check-row>div:first-of-type{grid-column:2/4}.trip-check-row label{grid-column:auto}.trip-check-row>button{justify-self:start}.trip-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{.hh-voucher section{break-inside:avoid}}
