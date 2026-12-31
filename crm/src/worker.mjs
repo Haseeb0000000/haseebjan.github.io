@@ -129,6 +129,11 @@ export async function handle(request,env){const url=new URL(request.url);if(url.
   const r=await fetch(env.SUPABASE_URL+'/functions/v1/crm-team',{method:'POST',headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+identity.token,'Content-Type':'application/json'},body:JSON.stringify(input),signal:AbortSignal.timeout(30000)});
   let result;try{result=await r.json()}catch{fail(502,'Employee management is not connected yet.');}if(!r.ok)fail([400,401,403,404,409,429].includes(r.status)?r.status:502,result.error||'Employee management is temporarily unavailable.');response=json(result);
  }
+ else if(url.pathname==='/api/staff-directory'&&request.method==='GET'){
+  if(!['enquiries','tasks','bookings','operations'].some(m=>canAccess(identity,m,true)))fail(403,'Assignment access required.');
+  const r=await fetch(env.SUPABASE_URL+'/functions/v1/crm-staff-directory',{headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+identity.token},signal:AbortSignal.timeout(15000)});
+  if(!r.ok)fail(502,'Employee directory unavailable.');response=json(await r.json());
+ }
  else if(url.pathname.startsWith('/api/calendar/'))response=await calendarAdmin(request,env,identity,{json,fail});
  else if(url.pathname.startsWith('/api/customer-portal/'))response=await customerPortalAdmin(request,env,identity,{body,findRecord,readRows,fail,json});
  else if(url.pathname.startsWith('/api/customer-upload/'))response=await customerUploadAdmin(request,env,identity,{findRecord,upstream,fail,json});
