@@ -76,3 +76,10 @@ html[data-crm-theme] .workspace .sidebar .nav-item.active svg{color:var(--ui-act
 html[data-crm-theme] .workspace .sidebar .nav-item.active{box-shadow:inset 3px 0 var(--desk-green)}
 html[data-crm-theme] .workspace .sidebar nav{scrollbar-width:thin;overscroll-behavior:contain}
 }
+
+@media screen {
+html[data-crm-theme] .workspace .training-control{margin:4px 0 6px;min-height:38px;font-size:13px;font-weight:650;color:var(--desk-green);border-color:var(--desk-line);text-align:left}
+html[data-crm-theme] .workspace .training-control[aria-pressed=true]{background:var(--pipeline-target);border-color:var(--pipeline-target-border)}
+html[data-crm-theme] .workspace .training-banner{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;border-bottom:1px solid var(--pipeline-target-border);background:var(--pipeline-target);color:var(--desk-ink)}
+html[data-crm-theme] .workspace .training-banner .secondary{margin-left:auto;min-height:32px}
+}

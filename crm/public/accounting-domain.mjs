@@ -47,3 +47,13 @@ export function accountingReport(data){
  });
  return {bookings,supplierBalances,overhead:costs.filter(r=>r.kind==='Business overhead').reduce((n,r)=>n+units(r.amount),0)/100,recordedCosts:costs.reduce((n,r)=>n+units(r.amount),0)/100};
 }
+
+// Format checks only: this does not verify registration or establish any tax treatment.
+export function gstSetupIssues(s={}){
+ const issues=[],gstin=String(s.gstin||'').trim().toUpperCase(),state=String(s.gstStateCode||'').trim();
+ if(!String(s.legalName||'').trim())issues.push('Registered legal name');
+ if(!String(s.billingAddress||'').trim())issues.push('Registered billing address');
+ if(!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[A-Z0-9]$/.test(gstin))issues.push('GSTIN format');
+ if(!/^\d{2}$/.test(state)||gstin.slice(0,2)!==state)issues.push('Matching GST state code');
+ return issues;
+}
