@@ -15,6 +15,7 @@
   },
   "vars": {
     "AI_ENABLED": "true",
+    "EMAIL_OTP_ENABLED": "true",
     "DEMO_ENABLED": "false",
     "FILES_ENABLED": "true",
     "AI_PROVIDER": "gemini",
