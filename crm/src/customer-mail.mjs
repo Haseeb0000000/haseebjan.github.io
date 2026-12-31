@@ -1,3 +1,4 @@
+import {isTrainingRecord} from '../public/workspace-scope.mjs';
 import {canAccess} from '../public/access.mjs';
 import {mailEnabled,providerAccepted} from './mail.mjs';
 import {validToken,localDay} from './reminders.mjs';
@@ -17,6 +18,7 @@ export async function customerMailRoute(request,env,identity,{findRecord,body,js
  const input=await body(request);if(!validMessage(input))fail(400,'Review the subject and message, then confirm that this is a transactional email.');
  if(input.bookingId&&identity.role!=='owner')fail(403,'Only an owner can send a payment reminder.');
  const lead=await findRecord(env,'enquiries',input.leadId,identity);
+ if(isTrainingRecord(lead))fail(400,'Training enquiries cannot send customer email.');
  const to=String(lead.email||'').trim();if(!emailPattern.test(to)||to.length>254)fail(400,'This lead does not have a valid email address.');
  if(input.bookingId){const b=await findRecord(env,'bookings',input.bookingId,identity);if(b.enquiryId!==lead.id||['Cancelled','Completed'].includes(b.status))fail(400,'The booking is not active for this customer.');}
  const db=env.WEBSITE_INBOX,now=Date.now(),day=new Date(now).toISOString().slice(0,10);
