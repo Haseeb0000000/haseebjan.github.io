@@ -1,3 +1,4 @@
+import {isTrainingRecord} from '../public/workspace-scope.mjs';
 import {voucherSnapshot} from '../public/operations-domain.mjs';
 import {hashToken} from './customer-upload.mjs';
 import {quoteTotals} from '../public/domain.mjs';
@@ -41,6 +42,7 @@ export async function customerPortalAdmin(request,env,identity,{body,findRecord,
   await query(env,"UPDATE customer_portals SET token_hash=NULL,snapshot_json='' WHERE team_id=? AND lead_id=?",team,id).run();return json({ok:true});
  }
  const lead=await findRecord(env,'enquiries',id,identity);
+ if(action==='create'&&isTrainingRecord(lead))fail(400,'Training enquiries cannot create customer portal links.');
  if(action==='status')return json({state:active?'active':current?.token_hash?'expired':current?'revoked':'none',expiresAt:current?.expires_at??null});
  const input=await body(request),quoteIds=input.quoteIds??[],voucherIds=input.voucherIds??[];
  if(!Array.isArray(voucherIds)||voucherIds.length>20||new Set(voucherIds).size!==voucherIds.length||voucherIds.some(x=>typeof x!=='string'||!uuid.test(x))||!Array.isArray(quoteIds)||quoteIds.length>3||new Set(quoteIds).size!==quoteIds.length||quoteIds.some(x=>typeof x!=='string'||!uuid.test(x))||[input.itineraryId,input.bookingId].some(x=>x&&!uuid.test(x))||typeof input.includePayments!=='boolean'||![7,14,30].includes(input.days))fail(400,'Check the selected records and expiry.');
