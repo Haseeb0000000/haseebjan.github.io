@@ -26,6 +26,7 @@ export function canViewSection(member,section){
  if(['customers','pipeline'].includes(section))section='enquiries';
  if(['catalog','pdf-designs'].includes(section))section='templates';if(section==='supplier-calendar')section='suppliers';
  if(section==='calendar')return ['tasks','bookings','operations'].some(key=>canAccess(member,key));
+ if(section==='customer-portal')return member?.role==='owner'&&member.active!==false||member?.role==='staff'&&!!member.permissions&&canAccess(member,'enquiries',true)&&(canAccess(member,'itineraries',true)||canAccess(member,'quotes',true));
  return canAccess(member,section);
 }
 
