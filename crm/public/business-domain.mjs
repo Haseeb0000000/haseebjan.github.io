@@ -1,8 +1,9 @@
+import {installmentBalances} from './booking-domain.mjs';
 // Deterministic, record-based business tools. No provider or customer messaging here.
 import {money,quoteTotals} from './domain.mjs';
 import {paymentSummary,validDate} from './features-domain.mjs';
 export function paymentDueRows(data,now){
- return (data.bookings||[]).filter(b=>!['Cancelled','Completed'].includes(b.status)).map(b=>({...b,balance:paymentSummary(data.payments||[],b).balance,due:b.paymentDue||''})).filter(b=>b.balance>0).map(b=>({...b,dueStatus:!validDate(b.due)?'No due date':b.due<now?'Overdue':b.due===now?'Due today':'Upcoming'})).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+ return (data.bookings||[]).filter(b=>!['Cancelled','Completed'].includes(b.status)).map(b=>({...b,balance:paymentSummary(data.payments||[],b).balance,due:installmentBalances(b,paymentSummary(data.payments||[],b).netReceived).find(i=>i.balance>0)?.due||b.paymentDue||''})).filter(b=>b.balance>0).map(b=>({...b,dueStatus:!validDate(b.due)?'No due date':b.due<now?'Overdue':b.due===now?'Due today':'Upcoming'})).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
 }
 export function reminderCounts(data,now){
  const due=paymentDueRows(data,now);
@@ -37,7 +38,7 @@ export const standardTemplates=[
  {title:'Feedback request',subject:'How was your trip?',body:'Hello {{name}}, thank you for travelling with The Holiday Host. We would appreciate your honest feedback on your experience.\n\nThe Holiday Host'}
 ];
 export function messageDraft(template,lead,booking,now){
- const values={name:lead?.name||'Guest',destination:lead?.destination||'your destination',balance:booking?money(booking.balance):'[verify balance]',paymentDate:booking?.due?'The recorded due date is '+booking.due+'.':'Please contact us to confirm the payment date.'};
+ const values={name:lead?.name||'Guest',destination:lead?.destination||'your destination',balance:booking?money(booking.balance):'[verify balance]',paymentDate:booking?.due?(booking.installments?.length?'The next outstanding instalment is '+money(installmentBalances(booking,Number(booking.total)-Number(booking.balance)).find(i=>i.balance>0)?.balance||0)+' due '+booking.due+'.':'The recorded due date is '+booking.due+'.'):'Please contact us to confirm the payment date.'};
  return {subject:template.subject||template.title,body:String(template.body||'').replace(/\{\{(name|destination|balance|paymentDate)\}\}/g,(_,k)=>values[k])};
 }
 export function messageLinks(lead,draft){
