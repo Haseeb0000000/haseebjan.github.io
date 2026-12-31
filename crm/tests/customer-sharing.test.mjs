@@ -35,7 +35,7 @@ test('owner grants staff sharing per lead; customer accepts one exact quote revi
 });
 test('PDF contains only allowlisted customer details and valid xref; unauthorized and stale files blocked',async()=>{
  const {env,db}=setup(),a=await buildAttachment(env,owner,lead,{quoteId:quote.id,itineraryId:itinerary.id},funcs),pdf=atob(a.fileblob);assert.match(pdf,/^%PDF-1.4/);assert.match(pdf,/Shikara/);assert.doesNotMatch(pdf,/PRIVATE/);assert.match(pdf,/INR 18,000.00/);assert.equal(a.filename,'Holiday-Host-Travel-Proposal.pdf');assert.equal(pdf.slice(Number(pdf.match(/startxref\n(\d+)/)[1]),Number(pdf.match(/startxref\n(\d+)/)[1])+4),'xref');
- await assert.rejects(buildAttachment(env,staff,lead,{quoteId:quote.id},funcs),{status:403});assert.throws(()=>makePdf([{text:'नमस्ते'}]),/not supported/);
+ await assert.rejects(buildAttachment(env,staff,lead,{quoteId:quote.id},funcs),{status:403});assert.throws(()=>makePdf([{text:'नमस्ते'}]),/outside the direct PDF font/);
  db.close();
 });
 test('direct attachment mail uses provider attachment fields, reviewed fingerprint and one send only',async()=>{
@@ -44,4 +44,17 @@ test('direct attachment mail uses provider attachment fields, reviewed fingerpri
  const preview=await (await call({action:'preview-attachment',leadId:lead.id,attachment})).json();
  let sends=0;const original=globalThis.fetch;globalThis.fetch=async (url,opts)=>{sends++;const payload=JSON.parse(opts.body);assert.equal(payload.to[0],lead.email);assert.equal(payload.attachments[0].mimetype,'application/pdf');assert.equal(payload.attachments[0].fileblob,preview.fileblob);return json({data:{succeeded:1,failed:0}});};
  try{const msg={leadId:lead.id,requestId:crypto.randomUUID(),subject:'Proposal',text:'Please review the attachment.',reviewed:true,attachment:{...attachment,fingerprint:preview.fingerprint}};await assert.rejects(call({...msg,attachment:{...attachment,fingerprint:'stale'}}),{status:409});assert.equal(sends,0);assert.equal((await (await call(msg)).json()).state,'accepted');await call(msg);assert.equal(sends,1);}finally{globalThis.fetch=original;db.close();}
+});
+
+test('direct travel PDF preserves itinerary bullets, typography, Latin accents and degree signs',()=>{
+ const text='• Shikara ride — 2× travellers · Café at 5°C\n• Gondola (optional) ₹2,000\n“Garden visit” → Srinagar\n✓ Included';
+ const pdf=atob(makePdf([{text,heading:false}]));
+ assert.match(pdf,/\/WinAnsiEncoding/);
+ assert.match(pdf,/\\225 Shikara ride/); // Windows-1252 bullet
+ assert.match(pdf,/\\227/); // em dash
+ assert.match(pdf,/Caf\\351/); // accented Latin letter
+ assert.match(pdf,/5\\260C/); // degree sign
+ assert.match(pdf,/INR 2,000/);
+ assert.match(pdf,/\[Yes\] Included/);
+ assert.match(pdf,/Gondola \\\(optional\\\)/);
 });
