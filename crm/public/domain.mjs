@@ -3,7 +3,13 @@ import {extraTypes,validateExtended,paymentSummary,validDate} from './features-d
 export const stages=['New','Contacted','Quote sent','Follow-up','Booked','Lost / postponed'];
 export const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(n)||0);
 export const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
-export const quoteChanged=(a,b)=>['enquiryId','title','items','margin','tax','discount','notes','validUntil','packageTier','hotelOption','roomOption','mealOption','transportOption','extrasOption'].some(k=>JSON.stringify(a[k]??'')!==JSON.stringify(b[k]??''));
+// JSONB reorders object keys; compare commercial values rather than serialization order.
+const quoteText=v=>String(v??'').replace(/\r\n?/g,'\n').trim();
+const quoteNumber=v=>Number(v||0);
+export function quoteChanged(a,b){
+ const comparable=q=>({text:['enquiryId','title','notes','validUntil','packageTier','hotelOption','roomOption','mealOption','transportOption','extrasOption'].map(k=>quoteText(q[k])),numbers:['margin','tax','discount'].map(k=>quoteNumber(q[k])),items:(q.items||[]).map(i=>[quoteText(i.label),quoteNumber(i.qty),quoteNumber(i.rate)])});
+ return JSON.stringify(comparable(a))!==JSON.stringify(comparable(b));
+}
 export function quoteTotals(q){
  const items=q.items||[];let subtotal=0;
  for(const i of items){const qty=Number(i.qty),rate=Number(i.rate);if(!Number.isInteger(qty)||qty<1||qty>1000||!Number.isFinite(rate)||rate<0)throw Error('Enter valid quantities and prices.');subtotal+=Math.round(rate*100)*qty;}
