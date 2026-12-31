@@ -36,7 +36,10 @@ test('sales-to-operations API workflow preserves links, balances and quote versi
  const b={enquiryId:eid,quoteId:qid,total:22000,paid:0,status:'Pending confirmation',suppliersConfirmed:false,start:'2027-01-10'};
  const bid=await save('bookings',b);
  assert.equal((await api('records/bookings/'+bid,'PATCH',{...b,status:'Confirmed'})).status,400);
- await save('bookings',{...b,status:'Confirmed',suppliersConfirmed:true},bid);
+ assert.equal((await api('records/bookings/'+bid,'PATCH',{...b,status:'Confirmed',suppliersConfirmed:true})).status,400);
+ await save('operations',{bookingId:bid,supplierId:sid,title:'Hotel stay',kind:'Hotel',status:'Confirmed',confirmation:'HOTEL-REF'});
+ await save('operations',{bookingId:bid,title:'Private vehicle',kind:'Vehicle',status:'Confirmed',confirmation:'VEHICLE-REF'});
+ await save('bookings',{...b,status:'Confirmed',suppliersConfirmed:false},bid);
  const p={bookingId:bid,kind:'Customer receipt',amount:10000,date:'2026-12-18',reference:'TEST-RECEIPT',status:'Verified',checked:true};
  const pid=await save('payments',p);
  assert.equal((await api('records/payments','POST',p)).status,400);
