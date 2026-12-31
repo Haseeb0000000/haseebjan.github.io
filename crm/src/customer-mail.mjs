@@ -1,3 +1,4 @@
+import {buildAttachment} from './proposal-pdf.mjs';
 import {isTrainingRecord} from '../public/workspace-scope.mjs';
 import {canAccess} from '../public/access.mjs';
 import {mailEnabled,providerAccepted} from './mail.mjs';
@@ -8,18 +9,21 @@ export function validMessage(input){
  return typeof input?.subject==='string'&&input.subject.trim().length>0&&input.subject.length<=150&&!/[\r\n]/.test(input.subject)&&typeof input.text==='string'&&input.text.trim().length>0&&input.text.length<=5000&&input.reviewed===true&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.requestId||'');
 }
 const safeCode=value=>/^[A-Za-z0-9_.-]{1,100}$/.test(String(value||''))?String(value):null;
-async function deliver(env,to,subject,text){
- try{const r=await fetch('https://api.smtp2go.com/v3/email/send',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-Smtp2go-Api-Key':env.SMTP2GO_API_KEY},body:JSON.stringify({sender:fixedSender,to:[to],subject,text_body:text,fastaccept:false}),signal:AbortSignal.timeout(7000)});const data=await r.json().catch(()=>null);return {accepted:providerAccepted(r,data),uncertain:r.ok&&!providerAccepted(r,data)&&!data?.data?.error&&!data?.data?.error_code&&!(Number(data?.data?.failed)>0),providerHttpStatus:r.status,providerCode:safeCode(data?.data?.error_code)};}catch{return {accepted:false,uncertain:true,providerCode:'PROVIDER_UNREACHABLE'};}
+async function deliver(env,to,subject,text,attachment){
+ try{const r=await fetch('https://api.smtp2go.com/v3/email/send',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-Smtp2go-Api-Key':env.SMTP2GO_API_KEY},body:JSON.stringify({sender:fixedSender,to:[to],subject,text_body:text,fastaccept:false,...(attachment?{attachments:[{filename:attachment.filename,fileblob:attachment.fileblob,mimetype:attachment.mimetype}]}:{})}),signal:AbortSignal.timeout(7000)});const data=await r.json().catch(()=>null);return {accepted:providerAccepted(r,data),uncertain:r.ok&&!providerAccepted(r,data)&&!data?.data?.error&&!data?.data?.error_code&&!(Number(data?.data?.failed)>0),providerHttpStatus:r.status,providerCode:safeCode(data?.data?.error_code)};}catch{return {accepted:false,uncertain:true,providerCode:'PROVIDER_UNREACHABLE'};}
 }
 export async function customerMailRoute(request,env,identity,{findRecord,body,json,fail}){
  if(request.method!=='POST')fail(405,'Method not allowed.');
  if(!mailEnabled(env)||!env.WEBSITE_INBOX)fail(503,'Email delivery is not configured.');
  if(!canAccess(identity,'enquiries',true))fail(403,'Lead edit access is required to send customer email.');
- const input=await body(request);if(!validMessage(input))fail(400,'Review the subject and message, then confirm that this is a transactional email.');
+ const input=await body(request);if(input.action!=='preview-attachment'&&!validMessage(input))fail(400,'Review the subject and message, then confirm that this is a transactional email.');
  if(input.bookingId&&identity.role!=='owner')fail(403,'Only an owner can send a payment reminder.');
  const lead=await findRecord(env,'enquiries',input.leadId,identity);
  if(isTrainingRecord(lead))fail(400,'Training enquiries cannot send customer email.');
  const to=String(lead.email||'').trim();if(!emailPattern.test(to)||to.length>254)fail(400,'This lead does not have a valid email address.');
+ const attachment=input.attachment?await buildAttachment(env,identity,lead,input.attachment,{findRecord,fail}):null;
+ if(input.action==='preview-attachment'){if(!attachment)fail(400,'Select an attachment.');return json({filename:attachment.filename,preview:attachment.preview,fingerprint:attachment.fingerprint,fileblob:attachment.fileblob});}
+ if(attachment&&attachment.fingerprint!==input.attachment.fingerprint)fail(409,'Travel details or recipient changed. Preview the attachment again.');
  if(input.bookingId){const b=await findRecord(env,'bookings',input.bookingId,identity);if(b.enquiryId!==lead.id||['Cancelled','Completed'].includes(b.status))fail(400,'The booking is not active for this customer.');}
  const db=env.WEBSITE_INBOX,now=Date.now(),day=new Date(now).toISOString().slice(0,10);
  const prior=await db.prepare('SELECT state FROM customer_mail_attempts WHERE request_id=? AND team_id=? AND lead_id=?').bind(input.requestId,identity.team_id,lead.id).first();
@@ -30,7 +34,7 @@ export async function customerMailRoute(request,env,identity,{findRecord,body,js
  if(reserve.meta?.changes!==1)fail(429,'The CRM has reached its five-customer-email daily allowance. Use Gmail manually if urgent.');
  const claim=await db.prepare("INSERT OR IGNORE INTO customer_mail_attempts(request_id,team_id,lead_id,created_at,state) VALUES(?,?,?,?,'attempted')").bind(input.requestId,identity.team_id,lead.id,now).run();
  if(claim.meta?.changes!==1)fail(409,'This send request has already been attempted.');
- const {accepted,uncertain}=await deliver(env,to,input.subject.trim(),input.text.trim());
+ const {accepted,uncertain}=await deliver(env,to,input.subject.trim(),input.text.trim(),attachment);
  await db.prepare('UPDATE customer_mail_attempts SET state=? WHERE request_id=?').bind(accepted?'accepted':uncertain?'attempted':'failed',input.requestId).run();
  return json({ok:accepted,state:accepted?'accepted':uncertain?'attempted':'failed',message:accepted?'Accepted by SMTP2GO for delivery.':'Email delivery could not be confirmed. Check SMTP2GO before retrying.'},accepted||uncertain?200:502);
 }
