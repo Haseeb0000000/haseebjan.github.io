@@ -43,8 +43,8 @@ Deno.serve(async request=>{
   const who=await fetch(url+'/auth/v1/user',{headers:{apikey:key,Authorization:authorization}});
   if(!who.ok)return reply({error:'Please sign in again.'},401);
   const user=await who.json();
-  async function admin(path:string,method='GET',body?:unknown){
-   const r=await fetch(url+path,{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(20000)});
+  async function admin(path:string,method='GET',body?:unknown,prefer='return=representation'){
+   const r=await fetch(url+path,{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:prefer},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(20000)});
    let data;try{data=await r.json()}catch{data=null}return {ok:r.ok,status:r.status,data};
   }
   const membership=await admin('/rest/v1/crm_memberships?user_id=eq.'+encodeURIComponent(user.id)+'&select=*');
@@ -53,7 +53,7 @@ Deno.serve(async request=>{
   const raw=await request.text();if(new TextEncoder().encode(raw).length>12000)return reply({error:'This request is too large.'},413);
   let input;try{input=JSON.parse(raw)}catch{return reply({error:'Invalid request.'},400)}
   const fields='user_id,team_id,role,email,display_name,active,permissions,created_at,invited_at';
-  async function audit(action:string,target:string){const r=await admin('/rest/v1/crm_activity','POST',{team_id:owner.team_id,data:{action,recordType:'employees',recordId:target,actor:user.id}});if(!r.ok)throw Error('The access change completed, but its audit entry could not be saved. Refresh before retrying.');}
+  async function audit(action:string,target:string){const r=await admin('/rest/v1/crm_activity','POST',{team_id:owner.team_id,data:{action,recordType:'employees',recordId:target,actor:user.id}},'return=minimal');if(!r.ok)throw Error('The access change completed, but its audit entry could not be saved. Refresh before retrying.');}
   if(input.action==='list'){
    const r=await admin('/rest/v1/crm_memberships?team_id=eq.'+owner.team_id+'&select='+fields+'&order=created_at.asc');
    if(!r.ok)throw Error('The employee list could not be loaded.');return reply({members:r.data});
